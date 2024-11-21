@@ -1,38 +1,39 @@
 {
   "name": "@skavl-media/sanity",
-  "version": "0.0.1",
-  "main": "./dist/index.js",
-  "module": "./dist/index.mjs",
-  "types": "./dist/index.d.ts",
-  "sideEffects": false,
+  "version": "1.0.1",
+  "description": "Sanity utilities for Skavl Media projects",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
   "license": "MIT",
   "files": [
-    "dist/**"
+    "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsup src/index.ts --format esm,cjs --dts",
-    "dev": "tsup src/index.ts --format esm,cjs --watch --dts",
+    "prepublishOnly": "npm run build",
+    "dev": "tsup src/index.ts --format esm,cjs --dts --watch",
     "lint": "eslint \"src/**/*.ts*\"",
     "clean": "rm -rf .turbo && rm -rf node_modules && rm -rf dist"
   },
   "peerDependencies": {
-    "@sanity/client": "^6.0.0",
     "next": "^15.0.0",
     "next-sanity": "^9.0.0"
   },
-  "dependencies": {
-    "server-only": "^0.0.1"
-  },
   "devDependencies": {
-    "@sanity/client": "^6.0.0",
-    "@types/next": "^8.0.7",
-    "@types/node": "^20.10.6",
-    "eslint": "^8.56.0",
-    "next": "^15.0.0",
-    "tsup": "^8.0.1",
-    "typescript": "^5.3.3"
+    "tsup": "^7.0.0",
+    "typescript": "^5.0.0"
   },
-  "publishConfig": {
-    "access": "public"
-  }
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skavl-media/sanity.git"
+  },
+  "keywords": [
+    "sanity",
+    "next.js",
+    "cms"
+  ]
 }
