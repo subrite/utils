@@ -15,14 +15,21 @@ async function sanityFetch<QueryResponse>({
   revalidate?: number | false;
   tags?: string[];
 }) {
+  if (
+    !process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ||
+    !process.env.NEXT_PUBLIC_SANITY_STUDIO_URL ||
+    process.env.NEXT_PUBLIC_SANITY_DATASET
+  ) {
+    throw new Error(
+      'Missing environment variables NEXT_PUBLIC_SANITY_STUDIO_URL, NEXT_PUBLIC_SANITY_PROJECT_ID and NEXT_PUBLIC_SANITY_DATASET',
+    );
+  }
+
   const draftModeStatus = await draftMode();
   const isDraftMode = draftModeStatus.isEnabled;
   const token = process.env.SANITY_API_TOKEN;
-  if (!process.env.NEXT_PUBLIC_SANITY_STUDIO_URL || process.env.NEXT_PUBLIC_SANITY_DATASET) {
-    throw new Error(
-      'Missing environment variables NEXT_PUBLIC_SANITY_STUDIO_URL and NEXT_PUBLIC_SANITY_DATASET',
-    );
-  }
+  const studioUrl = `${process.env.NEXT_PUBLIC_SANITY_STUDIO_URL}/${process.env.NEXT_PUBLIC_SANITY_DATASET}`;
+
   if (isDraftMode && !token) {
     throw new Error('Missing environment variable SANITY_API_TOKEN');
   }
@@ -43,7 +50,7 @@ async function sanityFetch<QueryResponse>({
         perspective: 'previewDrafts',
         stega: {
           enabled: true,
-          studioUrl: `${process.env.NEXT_PUBLIC_SANITY_STUDIO_URL}/${process.env.NEXT_PUBLIC_SANITY_DATASET}`,
+          studioUrl,
         },
       } satisfies QueryOptions)),
     next: {
