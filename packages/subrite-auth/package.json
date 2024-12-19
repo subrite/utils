@@ -36,7 +36,8 @@
   },
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "package.json"
   ],
   "peerDependencies": {
     "@types/react": "19.0.1",
