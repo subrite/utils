@@ -1,0 +1,89 @@
+import { NextAuthOptions, Session } from 'next-auth';
+import Subrite from '@subrite/next-auth-provider';
+import { getProfileDataWithRetry } from './getProfile';
+import { getRefreshToken } from './getRefreshToken';
+import { getSubriteConfig } from './getSubriteConfig';
+
+type Options = {
+  extraProviders?: [];
+};
+
+export function getAuthConfig(options: Options = {}) {
+  const { extraProviders = [] } = options;
+
+  const subrite = Subrite(getSubriteConfig());
+  const providers = [subrite, ...extraProviders];
+
+  return {
+    debug: false, // enable to debug auth
+
+    // Configure one or more authentication providers
+    providers,
+    jwt: {
+      maxAge: 24 * 60 * 60, // 24 hours
+    },
+    session: {
+      maxAge: 60 * 60 * 24 * 30, // 30 days
+      updateAge: 6 * 60 * 60, // every 6 hours
+    },
+    callbacks: {
+      async signIn() {
+        return true;
+      },
+      jwt: async ({ token, user, account }) => {
+        if (account && user) {
+          const member = await getProfileDataWithRetry({
+            accessToken: user.accessToken,
+            accessTokenExpires: user.accessTokenExpires,
+          });
+          token.user = {
+            ...user,
+            ...member,
+          };
+          return token;
+        }
+        return token;
+      },
+
+      session: async ({ token, session }) => {
+        if (token?.user) {
+          try {
+            await getRefreshToken(token); // pass by mutable reference
+          } catch (err) {
+            console.error('Failed to refresh token, invalid session', err);
+            return {} as Session;
+          }
+          const member = await getProfileDataWithRetry({
+            accessToken: token.user.accessToken,
+            accessTokenExpires: token.user.accessTokenExpires,
+          });
+          session.user = {
+            ...token.user,
+            ...member,
+          };
+        }
+        return session;
+      },
+
+      async redirect({ url, baseUrl }) {
+        // Allows relative callback URLs
+        if (url.startsWith('/')) {
+          return `${baseUrl}${url}`;
+        } else if (
+          // Need to redirect to subrite. @todo: Must be documented.
+          new URL(url).origin === new URL(process.env.NEXT_PUBLIC_SUBRITE_URL as string).origin
+        ) {
+          return url;
+        } else if (new URL(url).origin === baseUrl) {
+          return url;
+        }
+        return baseUrl;
+      },
+    },
+    pages: {
+      signOut: '/auth/signout',
+      error: '/auth/error',
+    },
+    useSecureCookies: process.env.NODE_ENV === 'production',
+  } as NextAuthOptions;
+}

@@ -1,0 +1,59 @@
+export type SubriteUser = {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpires: number;
+  id?: string;
+  nickName?: string | null;
+  fullName?: string | null;
+  avatar?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  userType?: string;
+  address?: {
+    line1?: string | null;
+    line2?: string | null;
+    city?: string | null;
+    postCode?: string | null;
+    country?: string | null;
+    name?: string | null;
+    email?: string;
+    companyName?: string | null;
+    organizationNo?: string | null;
+  };
+  subscriptions?: {
+    subscriptionId?: number;
+    packageId?: number;
+    status?: string;
+    packageName?: string;
+    createdAt?: string;
+    activatedAt?: string;
+    expiresAt?: string;
+    subscriptionProducts?: {
+      id?: number;
+      name?: string;
+    }[];
+  }[];
+  customPropertyValues?: any;
+};
+
+declare module 'next-auth' {
+  interface Session {
+    user: SubriteUser;
+    expires: string;
+    googlebot?: boolean;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  interface User extends SubriteUser {}
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  interface AdapterUser extends SubriteUser {}
+}
+
+declare module 'next-auth/jwt' {
+  interface JWT extends SubriteUser {
+    accessToken: string;
+    refreshToken: string;
+    accessTokenExpires: number;
+    user?: SubriteUser;
+  }
+}
