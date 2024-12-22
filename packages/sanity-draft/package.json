@@ -1,0 +1,46 @@
+{
+  "name": "@skavl-media/sanity-draft",
+  "version": "1.0.0",
+  "description": "Visual editor for Sanity.io and Next.js",
+  "scripts": {
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "build": "tsup",
+    "prepublishOnly": "npm run build",
+    "dev": "tsup --watch",
+    "clean": "rm -rf .turbo && rm -rf node_modules && rm -rf dist"
+  },
+  "publishConfig": {
+    "directory": "dist",
+    "linkDirectory": true
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": [
+        "./dist/index.mjs"
+      ]
+    },
+    "./package.json": "./package.json"
+  },
+  "license": "MIT",
+  "files": [
+    "dist",
+    "package.json"
+  ],
+  "peerDependencies": {
+    "@types/node": "22.10.2",
+    "@types/react": "19.0.1",
+    "next": "15.1.0",
+    "react": "19.0.0"
+  },
+  "dependencies": {
+    "@sanity/preview-url-secret": "^2.0.5",
+    "@sanity/visual-editing": "^2.11.3",
+    "next-sanity": "9.8.30"
+  },
+  "devDependencies": {
+    "prettier": "3.4.2",
+    "tsup": "8.3.5",
+    "typescript": "5.7.2"
+  }
+}
