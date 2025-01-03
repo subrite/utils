@@ -37,6 +37,20 @@ export function transformSession(session: Session | null): AuthData {
       checkProduct: (_) => false,
     };
   }
+
+  if (session?.draftMode) {
+    return {
+      isLoggedIn: false,
+      user: undefined,
+      hasAccess: true,
+      isAdmin: false,
+      isActiveSubscriber: false,
+      session: null,
+      checkPackage: (_) => false,
+      checkProduct: (_) => false,
+    };
+  }
+
   const data = session;
   const isLoggedIn = !!data?.user;
   const user = data?.user;

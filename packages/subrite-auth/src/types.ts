@@ -41,6 +41,7 @@ declare module 'next-auth' {
     user: SubriteUser;
     expires: string;
     googlebot?: boolean;
+    draftMode?: boolean;
   }
 
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type
