@@ -1,6 +1,6 @@
 import { getServerSession as getCookieSession, Session } from 'next-auth';
 import { getAuthConfig } from './getAuthConfig';
-import { headers } from 'next/headers';
+import { headers, draftMode } from 'next/headers';
 import isGoogleBot from './isGoogleBot';
 
 export async function getServerSession(): Promise<Session | null> {
@@ -9,11 +9,19 @@ export async function getServerSession(): Promise<Session | null> {
     const session = await getCookieSession(getAuthConfig());
     const headersMap = await headers();
     const googleBot = await isGoogleBot(headersMap);
+    const mode = await draftMode();
 
     if (googleBot) {
       return {
         ...session,
         googlebot: true,
+      } as Session;
+    }
+
+    if (mode.isEnabled) {
+      return {
+        ...session,
+        draftMode: true,
       } as Session;
     }
 
