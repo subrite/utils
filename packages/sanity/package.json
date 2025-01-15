@@ -21,7 +21,9 @@
   },
   "peerDependencies": {
     "next": "^15.0.0",
-    "next-sanity": "^9.0.0"
+    "next-sanity": "9.8.36",
+    "@types/react": "19.0.1",
+    "react": "19.0.0"
   },
   "devDependencies": {
     "prettier": "3.4.2",

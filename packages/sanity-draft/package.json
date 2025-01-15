@@ -30,13 +30,13 @@
   "peerDependencies": {
     "@types/node": "22.10.2",
     "@types/react": "19.0.1",
-    "next": "15.1.0",
+    "next": "^15.1.0",
     "react": "19.0.0"
   },
   "dependencies": {
-    "@sanity/preview-url-secret": "^2.0.5",
-    "@sanity/visual-editing": "^2.11.3",
-    "next-sanity": "9.8.30"
+    "@sanity/preview-url-secret": "2.1.0",
+    "@sanity/visual-editing": "2.12.2",
+    "next-sanity": "9.8.36"
   },
   "devDependencies": {
     "prettier": "3.4.2",

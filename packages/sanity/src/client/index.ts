@@ -1,4 +1,4 @@
-import { createClient } from 'next-sanity';
+import { createClient, } from 'next-sanity';
 
 const sanityToken = process.env.SANITY_API_TOKEN || '';
 
