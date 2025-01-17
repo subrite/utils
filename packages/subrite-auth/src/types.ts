@@ -1,8 +1,8 @@
-export type SubriteUser = {
+export interface SubriteUser {
+  id?: string;
   accessToken: string;
   refreshToken: string;
   accessTokenExpires: number;
-  id?: string;
   nickName?: string | null;
   fullName?: string | null;
   avatar?: string | null;
@@ -20,7 +20,7 @@ export type SubriteUser = {
     companyName?: string | null;
     organizationNo?: string | null;
   };
-  subscriptions?: {
+  subscriptions?: Array<{
     subscriptionId?: number;
     packageId?: number;
     status?: string;
@@ -28,13 +28,38 @@ export type SubriteUser = {
     createdAt?: string;
     activatedAt?: string;
     expiresAt?: string;
-    subscriptionProducts?: {
+    subscriptionProducts?: Array<{
       id?: number;
       name?: string;
-    }[];
-  }[];
+    }>;
+  }>;
   customPropertyValues?: any;
-};
+  contentChannels?: Array<{
+    id: number;
+    name: string;
+    description: string | null;
+    tenantId: number;
+    createdAt: string;
+  }>;
+  podcasts?: Array<{
+    id: number;
+    podcastUrlSignature: string;
+    imageUrl: string;
+    name: string;
+  }>;
+  consents?: Array<{
+    consentStatus: string;
+    id: number;
+    title: string;
+    description: string;
+    image: string;
+    showOnCheckoutPage: boolean;
+    showOnMyPage: boolean;
+    status: boolean;
+    frequency: string;
+    purpose: string;
+  }>;
+}
 
 declare module 'next-auth' {
   interface Session {

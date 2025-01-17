@@ -10,6 +10,8 @@ export interface AuthData {
   isActiveSubscriber: boolean;
   checkPackage: (packageId: number) => boolean;
   checkProduct: (productId: number) => boolean;
+  checkChannel: (contentId: number) => boolean;
+  checkPodcast: (podcastId: number) => boolean;
 }
 
 export function transformSession(session: Session | null): AuthData {
@@ -23,6 +25,8 @@ export function transformSession(session: Session | null): AuthData {
       session: null,
       checkPackage: (_) => false,
       checkProduct: (_) => false,
+      checkChannel: (_) => false,
+      checkPodcast: (_) => false,
     };
   }
   if (session?.googlebot) {
@@ -33,8 +37,10 @@ export function transformSession(session: Session | null): AuthData {
       isAdmin: false,
       isActiveSubscriber: false,
       session: null,
-      checkPackage: (_) => false,
-      checkProduct: (_) => false,
+      checkPackage: (_) => true,
+      checkProduct: (_) => true,
+      checkChannel: (_) => true,
+      checkPodcast: (_) => true,
     };
   }
 
@@ -46,8 +52,10 @@ export function transformSession(session: Session | null): AuthData {
       isAdmin: false,
       isActiveSubscriber: false,
       session: null,
-      checkPackage: (_) => false,
-      checkProduct: (_) => false,
+      checkPackage: (_) => true,
+      checkProduct: (_) => true,
+      checkChannel: (_) => true,
+      checkPodcast: (_) => true,
     };
   }
 
@@ -57,6 +65,20 @@ export function transformSession(session: Session | null): AuthData {
   const isAdmin = user?.userType?.includes('admin') || false;
   const isActiveSubscriber = user?.subscriptions?.some((sub) => sub.status === 'active') || false;
   const hasAccess = Boolean(isAdmin || isActiveSubscriber);
+
+  const checkChannel = (channelId: number) => {
+    const access = user?.contentChannels?.find((channel) => {
+      return channel?.id === channelId;
+    });
+    return Boolean(access);
+  };
+
+  const checkPodcast = (podcastId: number) => {
+    const access = user?.podcasts?.find((podcast) => {
+      return podcast?.id === podcastId;
+    });
+    return Boolean(access);
+  };
 
   const checkPackage = (packageId: number) => {
     const subscribed = user?.subscriptions?.find((subscription) => {
@@ -82,5 +104,7 @@ export function transformSession(session: Session | null): AuthData {
     isActiveSubscriber,
     checkPackage,
     checkProduct,
+    checkChannel,
+    checkPodcast,
   };
 }
