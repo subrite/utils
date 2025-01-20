@@ -7,24 +7,21 @@ export async function getProfileData(accessToken: string) {
     throw new Error('Access token is missing');
   }
 
-  const result = await fetch(
-    getSubriteAPIUrl('/api/v1/members/profile/info-with-active-subscriptions'),
-    {
-      next: {
-        revalidate: 180, // keeping this short 3 minutes
-        tags: [
-          `profile-${createHash('sha256').update(accessToken).digest('hex')}`,
-          'member-profile',
-          'subrite',
-        ],
-      },
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${accessToken}`, // Include the access token in the "Authorization" header
-        'Content-Type': 'application/json', // Set the content type as needed
-      },
+  const result = await fetch(getSubriteAPIUrl('/api/v1/members/profile/info-with-content-access'), {
+    next: {
+      revalidate: 180, // keeping this short 3 minutes
+      tags: [
+        `profile-${createHash('sha256').update(accessToken).digest('hex')}`,
+        'member-profile',
+        'subrite',
+      ],
     },
-  );
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${accessToken}`, // Include the access token in the "Authorization" header
+      'Content-Type': 'application/json', // Set the content type as needed
+    },
+  });
 
   if (!result.ok) {
     console.error('Error fetching member data', result.status, await result.json());

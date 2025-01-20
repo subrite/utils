@@ -12,3 +12,5 @@ const sanityClient = createClient({
 });
 
 export default sanityClient;
+import { createClient } from 'next-sanity';
+
