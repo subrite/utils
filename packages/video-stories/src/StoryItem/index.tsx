@@ -5,7 +5,6 @@ import clsx from 'clsx';
 import { useInView } from 'react-intersection-observer';
 import MuxPlayer, { MuxPlayerProps, MuxPlayerRefAttributes } from '@mux/mux-player-react';
 
-import styles from './VideoStoryPlayer.module.css';
 import { useStoryPlayback } from '../hooks/useStoryPlayback';
 
 type Props = {
@@ -169,7 +168,10 @@ export function StoryItem({
             playbackId={isFullScreen ? playbackId : previewPlaybackId || playbackId}
             loop={true}
             autoPlay={false}
-            className={clsx(isFullScreen ? styles.muxPlayerFullScreen : styles.muxPlayer)}
+            className={clsx(
+              'story-video-player-base',
+              isFullScreen ? 'story-video-player-fullscreen' : 'story-video-player-preview',
+            )}
             accentColor="#09542c"
             currentTime={isPaused ? 0 : undefined}
             muted={!isFullScreen ? true : (playerState?.isMuted ?? true)}

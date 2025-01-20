@@ -6,6 +6,9 @@ const config: Config = {
   },
   content: ['./src/**/*.tsx'],
   plugins: [],
+  corePlugins: {
+    preflight: false,
+  },
 };
 
 export default config;
