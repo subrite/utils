@@ -14,6 +14,9 @@ export interface AuthData {
   checkPodcast: (podcastId: number) => boolean;
 }
 
+//  disable unrestricted admin access if needed with env variable, useful for testing and security
+const adminDisabled = process?.env?.NEXT_PUBLIC_SUBRITE_ADMIN_DISABLED === 'true';
+
 export function transformSession(session: Session | null): AuthData {
   if (!session) {
     return {
@@ -62,7 +65,7 @@ export function transformSession(session: Session | null): AuthData {
   const data = session;
   const isLoggedIn = !!data?.user;
   const user = data?.user;
-  const isAdmin = user?.userType?.includes('admin') || false;
+  const isAdmin = adminDisabled ? false : (user?.userType?.includes('admin') ?? false); // if admin disabled, isAdmin is always false
   const isActiveSubscriber = user?.subscriptions?.some((sub) => sub.status === 'active') || false;
   const hasAccess = Boolean(isAdmin || isActiveSubscriber);
 
@@ -70,29 +73,30 @@ export function transformSession(session: Session | null): AuthData {
     const access = user?.contentChannels?.find((channel) => {
       return channel?.id === channelId;
     });
-    return Boolean(access);
+    return Boolean(isAdmin || access);
   };
 
   const checkPodcast = (podcastId: number) => {
     const access = user?.podcasts?.find((podcast) => {
       return podcast?.id === podcastId;
     });
-    return Boolean(access);
+    return Boolean(isAdmin || access);
   };
 
   const checkPackage = (packageId: number) => {
-    const subscribed = user?.subscriptions?.find((subscription) => {
+    const access = user?.subscriptions?.find((subscription) => {
       return subscription.status === 'active' && subscription.packageId === packageId;
     });
-    return Boolean(subscribed);
+    return Boolean(isAdmin || access);
   };
 
   const checkProduct = (productId: number) => {
     const productIds = user?.subscriptions
       ?.map((subscription) => subscription?.subscriptionProducts?.map((product) => product.id))
       .flat();
+    const access = productIds?.includes(productId);
 
-    return Boolean(productIds?.includes(productId));
+    return Boolean(isAdmin || access);
   };
 
   return {
