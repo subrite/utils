@@ -9,7 +9,7 @@ export async function getProfileData(accessToken: string) {
 
   const result = await fetch(getSubriteAPIUrl('/api/v1/members/profile/info-with-content-access'), {
     next: {
-      revalidate: 180, // keeping this short 3 minutes
+      revalidate: 120, // keeping this short 2 minutes
       tags: [
         `profile-${createHash('sha256').update(accessToken).digest('hex')}`,
         'member-profile',
