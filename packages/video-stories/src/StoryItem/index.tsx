@@ -160,7 +160,12 @@ export function StoryItem({
         'h-full min-h-[100vh] items-center justify-center md:max-w-sm lg:max-w-md': isFullScreen,
       })}
     >
-      <div className={clsx('relative aspect-[9/16] w-full overflow-hidden rounded-xl', {})}>
+      <div
+        className={clsx(
+          'relative aspect-[9/16] md:w-full max-md:w-[80%] xs:w-[70%] overflow-hidden rounded-xl',
+          {},
+        )}
+      >
         <div className="relative h-full w-full">
           <MuxPlayer
             ref={playerRef}

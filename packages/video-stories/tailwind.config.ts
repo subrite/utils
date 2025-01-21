@@ -2,7 +2,11 @@ import type { Config } from 'tailwindcss';
 
 const config: Config = {
   theme: {
-    extend: {},
+    extend: {
+      screens: {
+        xs: '400px',
+      },
+    },
   },
   content: ['./src/**/*.tsx'],
   plugins: [],
