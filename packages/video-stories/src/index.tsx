@@ -38,7 +38,7 @@ function Stories({ defaultPathname = '/stories', videoStories }: Props) {
         <div>
           <button
             type="button"
-            className="absolute right-1 top-0 z-40 rounded-md p-1 text-white hover:bg-gray-800 lg:right-6 lg:top-6 lg:bg-gray-700"
+            className="absolute right-1 top-1 z-40 rounded-md p-1 text-white hover:bg-gray-800 lg:right-6 lg:top-6 "
             onClick={onCloseFullScreen}
           >
             <IoMdClose size={30} />
@@ -50,10 +50,15 @@ function Stories({ defaultPathname = '/stories', videoStories }: Props) {
           'w-full': !isFullScreen,
         })}
       >
-        <div ref={emblaRef} className="w-full overflow-hidden md:mx-0 md:w-full md:max-w-full">
+        <div
+          ref={emblaRef}
+          className={clsx('w-full overflow-hidden md:mx-0 md:w-full md:max-w-full', {
+            'flex items-center justify-center': isFullScreen,
+          })}
+        >
           <div
-            className={clsx('flex', {
-              'h-screen w-screen flex-col items-start': isFullScreen,
+            className={clsx('flex gap-3', {
+              'h-screen w-screen flex-col items-center': isFullScreen,
             })}
           >
             {videoStories?.map((videoStory) => {
@@ -66,7 +71,7 @@ function Stories({ defaultPathname = '/stories', videoStories }: Props) {
                 <div
                   key={videoStory._id}
                   className={clsx('flex-col items-center justify-center', {
-                    'flex w-screen flex-col items-center justify-center gap-4 p-2': isFullScreen,
+                    'flex w-screen flex-col items-center justify-center gap-4': isFullScreen,
                   })}
                 >
                   <StoryItem
@@ -85,6 +90,7 @@ function Stories({ defaultPathname = '/stories', videoStories }: Props) {
             })}
           </div>
         </div>
+
         <div
           className={clsx('absolute w-full', {
             'invisible bottom-[50%] left-20 lg:visible': isFullScreen,
@@ -102,8 +108,7 @@ function Stories({ defaultPathname = '/stories', videoStories }: Props) {
               className={clsx({
                 'text-primary bg-white p-1 opacity-50 transition-opacity ease-in-out hover:opacity-100':
                   !isFullScreen,
-                'rounded-md bg-gray-700 p-1 text-white hover:bg-gray-700 disabled:bg-gray-800':
-                  isFullScreen,
+                'rounded-md  p-1 text-white hover:bg-gray-700 disabled:bg-gray-800': isFullScreen,
               })}
               onClick={onPrevButtonClick}
               disabled={prevBtnDisabled}
@@ -115,8 +120,7 @@ function Stories({ defaultPathname = '/stories', videoStories }: Props) {
               className={clsx({
                 'text-primary bg-white p-1 opacity-50 transition-opacity ease-in-out hover:opacity-100':
                   !isFullScreen,
-                'rounded-md bg-gray-700 p-1 text-white hover:bg-gray-700 disabled:bg-gray-800':
-                  isFullScreen,
+                'rounded-md  p-1 text-white hover:bg-gray-700 disabled:bg-gray-800': isFullScreen,
               })}
               onClick={onNextButtonClick}
               disabled={nextBtnDisabled}

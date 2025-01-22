@@ -2,7 +2,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { WheelGesturesPlugin } from 'embla-carousel-wheel-gestures';
-import { EmblaCarouselType } from 'embla-carousel';
+import { EmblaCarouselType, EmblaOptionsType } from 'embla-carousel';
 
 type StoryParams = {
   defaultPathname: string;
@@ -32,24 +32,22 @@ export default function useStory({ defaultPathname, videoStories }: StoryParams)
   );
 
   const slideIndex = getSlideIndexed(videoStories);
-
+  const emblaOptions: EmblaOptionsType = {
+    loop: isFullScreen,
+    dragFree: !isFullScreen,
+    dragThreshold: isFullScreen ? 1 : 10,
+    duration: 20,
+    skipSnaps: isFullScreen,
+    axis: isFullScreen ? 'y' : 'x',
+    align: isFullScreen ? 'start' : 'center',
+  };
+  const emblaPlugins = [
+    WheelGesturesPlugin({
+      forceWheelAxis: isFullScreen ? 'y' : 'x',
+    }),
+  ];
   // embla carousel
-  const [emblaRef, emblaApi] = useEmblaCarousel(
-    {
-      loop: isFullScreen,
-      dragFree: !isFullScreen,
-      dragThreshold: isFullScreen ? 1 : 10,
-      duration: 20,
-      skipSnaps: isFullScreen,
-      axis: isFullScreen ? 'y' : 'x',
-      align: isFullScreen ? 'start' : 'center',
-    },
-    [
-      WheelGesturesPlugin({
-        forceWheelAxis: isFullScreen ? 'y' : 'x',
-      }),
-    ],
-  );
+  const [emblaRef, emblaApi] = useEmblaCarousel(emblaOptions, emblaPlugins);
 
   const onSelect = useCallback((emblaApi: EmblaCarouselType) => {
     setPrevBtnDisabled(!emblaApi.canScrollPrev());
@@ -104,7 +102,7 @@ export default function useStory({ defaultPathname, videoStories }: StoryParams)
     if (index) {
       emblaApi?.scrollTo(index, true);
     }
-  }, [emblaApi, pathname]);
+  }, [emblaApi]);
 
   useEffect(() => {
     if (isFullScreen) {

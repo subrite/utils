@@ -6,6 +6,7 @@ import { useInView } from 'react-intersection-observer';
 import MuxPlayer, { MuxPlayerProps, MuxPlayerRefAttributes } from '@mux/mux-player-react';
 
 import { useStoryPlayback } from '../hooks/useStoryPlayback';
+import { GoMute, GoUnmute } from 'react-icons/go';
 
 type Props = {
   title: string | null;
@@ -39,6 +40,7 @@ export function StoryItem({
     fallbackInView: false,
   });
 
+  const [ready, setReady] = React.useState(false);
   const fullSlug = `${defaultPathname}/${slug}`;
   const { isPaused, playerState, updatePlayerState } = useStoryPlayback({
     slug: fullSlug,
@@ -76,20 +78,15 @@ export function StoryItem({
         if (navTimeout) clearTimeout(navTimeout);
         navTimeout = setTimeout(() => {
           window.history.pushState({}, '', fullSlug);
-        }, 100);
+        }, 50);
+      } else {
+        updatePlayerState({ slug: fullSlug, playBackId: playbackId });
       }
     }
     return () => {
       if (navTimeout) clearTimeout(navTimeout);
     };
-  }, [inView, fullSlug, isFullScreen]);
-
-  useEffect(() => {
-    // play the current slug video if in view and in fullscreen
-    if (inView && isFullScreen) {
-      updatePlayerState({ slug: fullSlug, playBackId: playbackId });
-    }
-  }, [currentSlug]);
+  }, [inView, fullSlug, isFullScreen, currentSlug]);
 
   const onVolume: MuxPlayerProps['onVolumeChange'] = (e) => {
     // update playerState if player volume is changed by user
@@ -112,6 +109,12 @@ export function StoryItem({
     if (!isFullScreen && playerState?.isMuted !== true) {
       updatePlayerState({
         isMuted: true,
+      });
+    }
+    // unmute player if playerState is muted but user goes into fullscreen
+    if (isFullScreen && playerState?.isMuted !== false) {
+      updatePlayerState({
+        isMuted: false,
       });
     }
   }, [isFullScreen]);
@@ -141,12 +144,22 @@ export function StoryItem({
     if (timeout) clearTimeout(timeout);
     timeout = setTimeout(() => {
       playPause();
-    }, 500);
+    }, 300);
     return () => {
       if (timeout) clearTimeout(timeout);
     };
   }, [isPaused]);
 
+  const onMuteUnmute = () => {
+    // mute/unmute player
+    if (playerRef.current) {
+      if (playerRef.current.muted && playerState?.isMuted) {
+        updatePlayerState({ isMuted: false });
+      } else if (!playerRef.current.muted && !playerState?.isMuted) {
+        updatePlayerState({ isMuted: true });
+      }
+    }
+  };
   return (
     <Link
       ref={ref}
@@ -155,41 +168,58 @@ export function StoryItem({
       }}
       onClick={onStoryClick}
       onMouseEnter={onHover}
-      className={clsx('group flex w-full flex-col gap-4 rounded-2xl', {
-        'min-w-64 max-w-72 p-3': !isFullScreen,
-        'h-full min-h-[100vh] items-center justify-center md:max-w-sm lg:max-w-md': isFullScreen,
-      })}
+      className={clsx(
+        'relative group flex w-full flex-col rounded-2xl',
+        {
+          'min-w-64 max-w-72 gap-4 h-full': !isFullScreen,
+          'h-full min-h-[100vh] items-center justify-center max-w-md': isFullScreen,
+        },
+        isFullScreen && ready ? (ready ? 'visible' : 'invisible') : 'visible', // hide story item if not ready in fullscreen
+      )}
     >
       <div
-        className={clsx(
-          'relative aspect-[9/16] md:w-full max-md:w-[80%] xs:w-[70%] overflow-hidden rounded-xl',
-          {},
-        )}
+        className={clsx('relative overflow-hidden', {
+          'rounded-2xl h-full w-full aspect-[9/16]': !isFullScreen,
+          'story-video-container flex justify-center ': isFullScreen,
+        })}
       >
-        <div className="relative h-full w-full">
-          <MuxPlayer
-            ref={playerRef}
-            preload="metadata"
-            playbackId={isFullScreen ? playbackId : previewPlaybackId || playbackId}
-            loop={true}
-            autoPlay={false}
-            className={clsx(
-              'story-video-player-base',
-              isFullScreen ? 'story-video-player-fullscreen' : 'story-video-player-preview',
-            )}
-            accentColor="#09542c"
-            currentTime={isPaused ? 0 : undefined}
-            muted={!isFullScreen ? true : (playerState?.isMuted ?? true)}
-            onVolumeChange={onVolume}
-            onError={(e) => console.error(e)}
-            playerInitTime={0}
-          />
-        </div>
+        <MuxPlayer
+          ref={playerRef}
+          preload="metadata"
+          onLoadedMetadata={(e) => {
+            setReady(true);
+          }}
+          playbackId={isFullScreen ? playbackId : previewPlaybackId || playbackId}
+          loop={true}
+          autoPlay={false}
+          className={clsx('story-video-player-base', {
+            'story-video-player-preview': !isFullScreen,
+          })}
+          accentColor="#09542c"
+          currentTime={isPaused ? 0 : undefined}
+          muted={!isFullScreen ? true : (playerState?.isMuted ?? true)}
+          onVolumeChange={onVolume}
+          onError={(e) => console.error(e)}
+          playerInitTime={0}
+        />
         {title ? (
           <h3 className="absolute bottom-8 p-4 text-lg font-bold leading-7 text-white">
             <span className="bg-primary text-balance box-decoration-clone px-2">{title}</span>
           </h3>
         ) : null}
+      </div>
+      <div
+        className={clsx('flex flex-col absolute visible right-[5%] bottom-[25%] ', {
+          invisible: !isFullScreen || !ready,
+        })}
+      >
+        <button
+          type="button"
+          className="text-white p-3 hover:bg-opacity-90 w-15 h-15 rounded-full bg-gray-500 bg-opacity-70"
+          onClick={onMuteUnmute}
+        >
+          {!playerState?.isMuted ? <GoUnmute size={25} /> : <GoMute size={25} />}
+        </button>
       </div>
     </Link>
   );

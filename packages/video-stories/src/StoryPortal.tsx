@@ -1,3 +1,5 @@
+import clsx from 'clsx';
+import React from 'react';
 import ReactDOM from 'react-dom';
 
 type PortalProps = {
@@ -5,20 +7,27 @@ type PortalProps = {
   isFullScreen: boolean;
 };
 
+const Component = ({ children, isFullScreen }) => (
+  <div
+    id="story-list"
+    className={clsx({
+      'fixed left-0 top-0 z-20 float-end flex h-full w-full items-center justify-center overflow-hidden bg-black bg-opacity-95 backdrop-blur-md':
+        isFullScreen,
+    })}
+  >
+    {children}
+  </div>
+);
+
 export function StoryPortal({ children, isFullScreen }: PortalProps) {
-  if (!isFullScreen) return <div id="story-list">{children}</div>;
+  if (!isFullScreen) return <Component isFullScreen={isFullScreen}>{children}</Component>;
 
   const modalRoot = document.getElementsByTagName('body')?.item(0);
 
   if (!modalRoot) return null;
 
   return ReactDOM.createPortal(
-    <div
-      id="story-list"
-      className={`fixed left-0 top-0 z-20 float-end flex h-screen w-screen items-center justify-center overflow-hidden bg-gray-800 bg-opacity-95 backdrop-blur-md`}
-    >
-      {children}
-    </div>,
+    <Component isFullScreen={isFullScreen}>{children}</Component>,
     modalRoot,
   );
 }
