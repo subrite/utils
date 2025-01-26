@@ -12,6 +12,7 @@ export interface AuthData {
   checkProduct: (productId: number) => boolean;
   checkChannel: (contentId: number) => boolean;
   checkPodcast: (podcastId: number) => boolean;
+  checkConsent: (consentId: number) => boolean;
 }
 
 //  disable unrestricted admin access if needed with env variable, useful for testing and security
@@ -30,6 +31,7 @@ export function transformSession(session: Session | null): AuthData {
       checkProduct: (_) => false,
       checkChannel: (_) => false,
       checkPodcast: (_) => false,
+      checkConsent: (_) => false,
     };
   }
   if (session?.googlebot) {
@@ -44,6 +46,7 @@ export function transformSession(session: Session | null): AuthData {
       checkProduct: (_) => true,
       checkChannel: (_) => true,
       checkPodcast: (_) => true,
+      checkConsent: (_) => true,
     };
   }
 
@@ -59,6 +62,7 @@ export function transformSession(session: Session | null): AuthData {
       checkProduct: (_) => true,
       checkChannel: (_) => true,
       checkPodcast: (_) => true,
+      checkConsent: (_) => true,
     };
   }
 
@@ -68,6 +72,22 @@ export function transformSession(session: Session | null): AuthData {
   const isAdmin = adminDisabled ? false : (user?.userType?.includes('admin') ?? false); // if admin disabled, isAdmin is always false
   const isActiveSubscriber = user?.subscriptions?.some((sub) => sub.status === 'active') || false;
   const hasAccess = Boolean(isAdmin || isActiveSubscriber);
+
+  /**
+   * Check if the user has consented to the consent. Returns true if the user has consented, false otherwise
+   * @param consentId Consent ID from Subrite
+   * @returns true if consentStatus === 'subscribed', false otherwise
+   */
+  const checkConsent = (consentId: number) => {
+    const access = user?.consents?.find((consent) => {
+      return consent?.id === consentId;
+    });
+
+    if (access?.consentStatus === 'accepted') {
+      return true;
+    }
+    return false;
+  };
 
   const checkChannel = (channelId: number) => {
     const access = user?.contentChannels?.find((channel) => {
@@ -110,5 +130,6 @@ export function transformSession(session: Session | null): AuthData {
     checkProduct,
     checkChannel,
     checkPodcast,
+    checkConsent,
   };
 }
