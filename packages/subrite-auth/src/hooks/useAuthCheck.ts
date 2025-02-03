@@ -12,9 +12,26 @@ export function useAuthCheck() {
 
   useEffect(() => {
     if (!isLoggedIn) {
-      signIn('subrite', {
-        callbackUrl: `/auth-check?${searchParams.toString()}`,
-      });
+      if (searchParams?.get('signup') === 'true') {
+        try {
+          const url = new URL('/auth/signup', process.env.NEXT_PUBLIC_SUBRITE_URL);
+          url.searchParams.set(
+            'callbackUrl',
+            new URL(
+              `/auth-check?${searchParams.toString()}`,
+              process.env.NEXT_PUBLIC_NEXTAUTH_URL,
+            ).toString(),
+          );
+          url.searchParams.set('reference', searchParams.get('reference') ?? '/');
+          window.location.href = url.toString();
+        } catch (error) {
+          console.error(error);
+        }
+      } else {
+        signIn('subrite', {
+          callbackUrl: `/auth-check?${searchParams.toString()}`,
+        });
+      }
     } else {
       router.replace(searchParams.get('reference') ?? '/');
     }

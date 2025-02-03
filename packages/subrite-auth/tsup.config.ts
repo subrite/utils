@@ -3,7 +3,7 @@ import { defineConfig, Options } from 'tsup';
 const cfg: Options = {
   splitting: false,
   sourcemap: true,
-  clean: true,
+  clean: false,
   treeshake: false,
   dts: true,
   format: ['esm', 'cjs'],
