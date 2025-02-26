@@ -1,6 +1,6 @@
 {
   "name": "@skavl-media/subrite-auth",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "Authentication package for Subrite",
   "scripts": {
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
@@ -40,19 +40,19 @@
     "package.json"
   ],
   "peerDependencies": {
-    "@types/react": "19.0.1",
-    "@types/node": "22.10.2",
-    "next": "15.1.0",
-    "next-auth": "4.24.11",
-    "react": "19.0.0"
+    "@types/react": "19.x",
+    "@types/node": ">=22.0.0",
+    "next": "15.x",
+    "next-auth": "4.24.x",
+    "react": "19.x"
   },
   "dependencies": {
     "@subrite/next-auth-provider": "0.2.1",
     "range_check": "3.2.0"
   },
   "devDependencies": {
-    "prettier": "3.4.2",
-    "tsup": "8.3.5",
-    "typescript": "5.7.2"
+    "prettier": "3.5.2",
+    "tsup": "8.4.0",
+    "typescript": "5.7.3"
   }
 }
