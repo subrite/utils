@@ -3,6 +3,7 @@ import Subrite from '@subrite/next-auth-provider';
 import { getProfileDataWithRetry } from './getProfile';
 import { getRefreshToken } from './getRefreshToken';
 import { getSubriteConfig } from './getSubriteConfig';
+import { compatibilityMode } from '../util/compatibilityMode';
 
 type Options = {
   extraProviders?: [];
@@ -39,6 +40,7 @@ export function getAuthConfig(options: Options = {}) {
           token.user = {
             ...user,
             ...member,
+            tokenVersion: 1, // This is used to track the library version
           };
           return token;
         }
@@ -46,6 +48,8 @@ export function getAuthConfig(options: Options = {}) {
       },
 
       session: async ({ token, session }) => {
+        await compatibilityMode(session, token);
+
         if (token?.user) {
           try {
             await getRefreshToken(token); // pass by mutable reference
@@ -61,6 +65,10 @@ export function getAuthConfig(options: Options = {}) {
             ...token.user,
             ...member,
           };
+          // This is used to track the library version
+          // If this package makes breaking changes to the session
+          // We can increment this number and add migration logic to the compatibilityMode function
+          session.sessionVersion = 1;
         }
         return session;
       },

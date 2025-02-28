@@ -10,5 +10,5 @@ type Props = {
 };
 
 export function SessionContextProviders({ children, session }: Props) {
-  return <SessionProvider session={session as any}>{children}</SessionProvider>;
+  return <SessionProvider session={session}>{children}</SessionProvider>;
 }

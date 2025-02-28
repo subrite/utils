@@ -1,4 +1,3 @@
-
 import { getServerSession } from './getServerSession';
 import { AuthData, transformSession } from '../util/transformSession';
 
@@ -7,4 +6,3 @@ export async function getServerAuth(): Promise<AuthData> {
   const session = await getServerSession();
   return transformSession(session);
 }
-

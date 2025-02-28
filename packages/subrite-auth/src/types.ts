@@ -1,5 +1,6 @@
 export interface SubriteUser {
   id?: string;
+  tokenVersion?: number;
   accessToken: string;
   refreshToken: string;
   accessTokenExpires: number;
@@ -67,6 +68,7 @@ declare module 'next-auth' {
     expires: string;
     googlebot?: boolean;
     draftMode?: boolean;
+    sessionVersion?: number;
   }
 
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type
