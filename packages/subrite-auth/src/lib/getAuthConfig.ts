@@ -48,8 +48,12 @@ export function getAuthConfig(options: Options = {}) {
       },
 
       session: async ({ token, session }) => {
-        await compatibilityMode(session, token);
-
+        try {
+          await compatibilityMode(session, token);
+        } catch (err) {
+          console.error('Failed to migrate session', err);
+          return {} as Session;
+        }
         if (token?.user) {
           try {
             await getRefreshToken(token); // pass by mutable reference

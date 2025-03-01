@@ -23,26 +23,21 @@ export async function compatibilityMode(session: Session, token: JWT) {
     refreshToken: string;
     accessTokenExpires: number;
   };
-  try {
-    const refreshedToken = await refreshAccessToken(
-      {
-        accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
-        accessTokenExpires: data.accessTokenExpires,
-      },
-      getSubriteConfig(),
-    );
-    if (!refreshedToken?.accessToken) {
-      console.error('Failed to refresh token');
-      return {} as Session;
-    }
-    delete token.data;
-    token.user = {
-      ...token.user,
-      ...refreshedToken,
-    };
-  } catch (err) {
-    console.error('Failed to migrate session', err);
-    return {} as Session;
+  const refreshedToken = await refreshAccessToken(
+    {
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+      accessTokenExpires: data.accessTokenExpires,
+    },
+    getSubriteConfig(),
+  );
+  if (!refreshedToken?.accessToken) {
+    throw new Error('Failed to refresh token in compatibility mode');
   }
+
+  delete token.data;
+  token.user = {
+    ...token.user,
+    ...refreshedToken,
+  };
 }

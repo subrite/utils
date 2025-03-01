@@ -9,27 +9,22 @@ export async function getRefreshToken(token?: JWT) {
     token?.user?.refreshToken &&
     token?.user?.accessTokenExpires < almostExpiring // before expiry
   ) {
-    try {
-      const refreshedToken = await refreshAccessToken(
-        {
-          accessToken: token.user.accessToken,
-          refreshToken: token.user.refreshToken,
-          accessTokenExpires: token.user.accessTokenExpires,
-        },
-        getSubriteConfig(),
-      );
+    const refreshedToken = await refreshAccessToken(
+      {
+        accessToken: token.user.accessToken,
+        refreshToken: token.user.refreshToken,
+        accessTokenExpires: token.user.accessTokenExpires,
+      },
+      getSubriteConfig(),
+    );
 
-      if (!refreshedToken?.accessToken) {
-        throw new Error('Failed to refresh token');
-      }
-
-      // else
-      token.user.accessToken = refreshedToken.accessToken;
-      token.user.accessTokenExpires = refreshedToken.accessTokenExpires;
-      token.user.refreshToken = refreshedToken.refreshToken; // would be the same as before
-    } catch (err) {
-      console.error('error while refreshing token', err);
+    if (!refreshedToken?.accessToken) {
       throw new Error('Failed to refresh token');
     }
+
+    // else
+    token.user.accessToken = refreshedToken.accessToken;
+    token.user.accessTokenExpires = refreshedToken.accessTokenExpires;
+    token.user.refreshToken = refreshedToken.refreshToken; // would be the same as before
   }
 }
