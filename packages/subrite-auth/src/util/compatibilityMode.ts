@@ -1,10 +1,9 @@
 import { headers } from 'next/headers';
-import { refreshAccessToken } from '@subrite/next-auth-provider';
 import { Session } from 'next-auth';
 import { JWT } from 'next-auth/jwt';
 
-import { getSubriteConfig } from '../lib/getSubriteConfig';
 import { isInApp } from './apps';
+import { getProfileDataWithRetry } from '../lib/getProfile';
 
 // This function is used to migrate the session from the old formats to the new format
 export async function compatibilityMode(session: Session, token: JWT) {
@@ -21,7 +20,7 @@ export async function compatibilityMode(session: Session, token: JWT) {
   }
 
   // In future we can just compare the token or session version
-  const isIncompatibleSession = !!token?.data; // check if the session is in the old format
+  const isIncompatibleSession = !!token?.data; // check if the token is in the old format
 
   if (!isIncompatibleSession) {
     return;
@@ -34,20 +33,16 @@ export async function compatibilityMode(session: Session, token: JWT) {
     refreshToken: string;
     accessTokenExpires: number;
   };
-  const refreshedToken = await refreshAccessToken(
-    {
-      accessToken: data.accessToken,
-      refreshToken: data.refreshToken,
-      accessTokenExpires: data.accessTokenExpires,
-    },
-    getSubriteConfig(),
-  );
-  if (!refreshedToken?.accessToken) {
-    throw new Error('Failed to refresh token in compatibility mode');
-  }
+
+  const userData = await getProfileDataWithRetry({
+    accessToken: data.accessToken,
+    accessTokenExpires: data.accessTokenExpires,
+  });
 
   token.user = {
-    ...token.user,
-    ...refreshedToken,
+    accessToken: data.accessToken,
+    refreshToken: data.refreshToken,
+    accessTokenExpires: data.accessTokenExpires,
+    ...userData,
   };
 }
