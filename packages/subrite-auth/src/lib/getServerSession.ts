@@ -4,6 +4,8 @@ import { headers, draftMode } from 'next/headers';
 import isGoogleBot from './isGoogleBot';
 import { createAppSession, isInApp } from '../util/apps';
 
+const authDebug = process.env?.AUTH_DEBUG === 'true';
+
 export async function getServerSession(): Promise<Session | null> {
   // We can get the session from the server from the cookie
   try {
@@ -18,7 +20,7 @@ export async function getServerSession(): Promise<Session | null> {
         const appSession = await createAppSession(headersMap);
         return appSession as Session;
       } catch (e) {
-        console.error('Error while creating temporary app session', e);
+        if (authDebug) console.log('app session creation failed', e);
         return null;
       }
     }
@@ -43,7 +45,7 @@ export async function getServerSession(): Promise<Session | null> {
 
     return session;
   } catch (e) {
-    console.error('Error while getting session', e);
+    if (authDebug) console.log('Error while getting session', e);
     return null;
   }
 }

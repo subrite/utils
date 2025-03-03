@@ -3,7 +3,7 @@ import { getProfileData } from '../lib/getProfile';
 
 function getAppAccessToken(headersMap: Headers) {
   const auth = headersMap.get('authorization');
-  const accessToken = auth && auth.split(' ')?.length > 0 ? auth?.split(' ')[1] : null;
+  const accessToken = auth && auth?.split(' ')?.length > 0 ? auth?.split(' ')[1] : null;
   return accessToken;
 }
 
@@ -24,11 +24,12 @@ export function isInApp(headersMap: Headers) {
 export async function createAppSession(headersMap: Headers) {
   const appAccessToken = getAppAccessToken(headersMap);
   if (!appAccessToken) {
-    return null;
+    throw new Error('Failed to get app access token');
   }
   const user = await getProfileData(appAccessToken);
+
   if (!user) {
-    throw new Error('invalid token');
+    throw new Error('Failed to get user data');
   }
   return {
     user: {

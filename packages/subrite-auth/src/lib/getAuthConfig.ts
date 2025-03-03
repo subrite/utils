@@ -14,18 +14,32 @@ export function getAuthConfig(options: Options = {}) {
 
   const subrite = Subrite(getSubriteConfig());
   const providers = [subrite, ...extraProviders];
+  const sessionUpdateAge = Number(process.env?.AUTH_SESSION_UPDATE_AGE) ?? 6 * 60 * 60; // 6 hours
+  const sessionMaxAge = Number(process.env?.AUTH_SESSION_MAX_AGE) ?? 60 * 60 * 24 * 30; // 30 days
+  const jwtMaxAge = Number(process.env?.AUTH_JWT_MAX_AGE) ?? 24 * 60 * 60; // 24 hours
+  const authDebug = process.env?.AUTH_DEBUG === 'true';
+
+  if (!Number.isInteger(sessionUpdateAge)) {
+    throw new Error('AUTH_SESSION_UPDATE_AGE must be an integer');
+  }
+  if (!Number.isInteger(sessionMaxAge)) {
+    throw new Error('AUTH_SESSION_MAX_AGE must be an integer');
+  }
+  if (!Number.isInteger(jwtMaxAge)) {
+    throw new Error('AUTH_JWT_MAX_AGE must be an integer');
+  }
 
   return {
-    debug: false, // enable to debug auth
+    debug: authDebug, // enable to debug auth
 
     // Configure one or more authentication providers
     providers,
     jwt: {
-      maxAge: 24 * 60 * 60, // 24 hours
+      maxAge: jwtMaxAge,
     },
     session: {
-      maxAge: 60 * 60 * 24 * 30, // 30 days
-      updateAge: 6 * 60 * 60, // every 6 hours
+      maxAge: sessionMaxAge,
+      updateAge: sessionUpdateAge,
     },
     callbacks: {
       async signIn() {

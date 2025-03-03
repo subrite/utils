@@ -2,6 +2,8 @@ import { SubriteUser } from '../types';
 import { getSubriteAPIUrl } from './getSubriteConfig';
 import { createHash } from 'crypto';
 
+const authDebug = process.env?.AUTH_DEBUG === 'true';
+
 export async function getProfileData(accessToken: string) {
   if (!accessToken) {
     throw new Error('Access token is missing');
