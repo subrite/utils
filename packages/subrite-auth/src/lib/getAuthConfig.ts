@@ -14,9 +14,19 @@ export function getAuthConfig(options: Options = {}) {
 
   const subrite = Subrite(getSubriteConfig());
   const providers = [subrite, ...extraProviders];
-  const sessionUpdateAge = Number(process.env?.AUTH_SESSION_UPDATE_AGE) ?? 6 * 60 * 60; // 6 hours
-  const sessionMaxAge = Number(process.env?.AUTH_SESSION_MAX_AGE) ?? 60 * 60 * 24 * 30; // 30 days
-  const jwtMaxAge = Number(process.env?.AUTH_JWT_MAX_AGE) ?? 24 * 60 * 60; // 24 hours
+
+  const sessionUpdateAge = process.env?.AUTH_SESSION_UPDATE_AGE
+    ? Number(process.env?.AUTH_SESSION_UPDATE_AGE)
+    : 6 * 60 * 60; // 6 hours
+
+  const sessionMaxAge = process.env?.AUTH_SESSION_MAX_AGE
+    ? Number(process.env?.AUTH_SESSION_MAX_AGE)
+    : 60 * 60 * 24 * 30; // 30 days
+
+  const jwtMaxAge = process.env?.AUTH_JWT_MAX_AGE
+    ? Number(process.env?.AUTH_JWT_MAX_AGE)
+    : 24 * 60 * 60; // 24 hours
+
   const authDebug = process.env?.AUTH_DEBUG === 'true';
 
   if (!Number.isInteger(sessionUpdateAge)) {
