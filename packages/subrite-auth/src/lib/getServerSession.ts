@@ -10,11 +10,7 @@ export async function getServerSession(): Promise<Session | null> {
   // We can get the session from the server from the cookie
   try {
     const headersMap = await headers();
-    const googleBot = await isGoogleBot(headersMap);
-    const session = await getCookieSession(getAuthConfig());
-    const mode = await draftMode();
     const isApp = isInApp(headersMap);
-
     if (isApp) {
       try {
         const appSession = await createAppSession(headersMap);
@@ -24,6 +20,8 @@ export async function getServerSession(): Promise<Session | null> {
         return null;
       }
     }
+    const session = await getCookieSession(getAuthConfig());
+    const googleBot = await isGoogleBot(headersMap);
 
     if (googleBot) {
       return {
@@ -31,6 +29,8 @@ export async function getServerSession(): Promise<Session | null> {
         googlebot: true,
       } as Session;
     }
+
+    const mode = await draftMode();
 
     if (mode.isEnabled) {
       return {
