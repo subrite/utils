@@ -6,6 +6,7 @@ export interface AuthData {
   isLoggedIn: boolean;
   user?: SubriteUser;
   hasAccess: boolean;
+  hasLimitedAccess: boolean;
   isAdmin: boolean;
   isActiveSubscriber: boolean;
   checkPackage: (packageId: number) => boolean;
@@ -26,6 +27,7 @@ export function transformSession(session: Session | null): AuthData {
       hasAccess: false,
       isAdmin: false,
       isActiveSubscriber: false,
+      hasLimitedAccess: false,
       session: null,
       checkPackage: (_) => false,
       checkProduct: (_) => false,
@@ -39,6 +41,7 @@ export function transformSession(session: Session | null): AuthData {
       isLoggedIn: false,
       user: undefined,
       hasAccess: true,
+      hasLimitedAccess: true,
       isAdmin: false,
       isActiveSubscriber: false,
       session: null,
@@ -55,6 +58,7 @@ export function transformSession(session: Session | null): AuthData {
       isLoggedIn: false,
       user: undefined,
       hasAccess: true,
+      hasLimitedAccess: true,
       isAdmin: false,
       isActiveSubscriber: false,
       session: null,
@@ -72,6 +76,7 @@ export function transformSession(session: Session | null): AuthData {
   const isAdmin = adminDisabled ? false : (user?.userType?.includes('admin') ?? false); // if admin disabled, isAdmin is always false
   const isActiveSubscriber = user?.subscriptions?.some((sub) => sub.status === 'active') || false;
   const hasAccess = Boolean(isAdmin || isActiveSubscriber);
+  const hasLimitedAccess = hasAccess || isLoggedIn;
 
   /**
    * Check if the user has consented to the consent. Returns true if the user has consented, false otherwise
@@ -124,6 +129,7 @@ export function transformSession(session: Session | null): AuthData {
     user,
     session: data,
     hasAccess,
+    hasLimitedAccess,
     isAdmin,
     isActiveSubscriber,
     checkPackage,
