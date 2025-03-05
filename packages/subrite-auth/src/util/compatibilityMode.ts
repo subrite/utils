@@ -46,22 +46,22 @@ export async function compatibilityMode(
     },
   } as JWT;
 
+  // Refresh the new token
   await getRefreshToken(newToken);
 
-  const userData = await getProfileData(newToken?.user?.accessToken as string);
+  const userData = await getProfileData(newToken.user?.accessToken as string);
 
   if (!userData) {
     // If we can't get the user data, we can't migrate the session
     throw new Error('Failed to get user data');
   }
 
-  newToken.user = {
-    ...newToken.user,
-    ...userData,
-    tokenVersion: 1,
-  };
   token = {
     ...token,
-    ...newToken,
+    user: {
+      ...newToken.user,
+      ...userData,
+      tokenVersion: 1,
+    },
   };
 }

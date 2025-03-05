@@ -76,6 +76,7 @@ export function getAuthConfig(options: Options = {}) {
           await compatibilityMode(session, token);
         } catch (err) {
           console.error('Failed to migrate session', err);
+          // If we can't migrate the session, we can't use it, regarded as invalid
           return {} as Session;
         }
         if (token?.user) {

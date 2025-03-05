@@ -2,18 +2,23 @@ import { refreshAccessToken } from '@subrite/next-auth-provider';
 import { JWT } from 'next-auth/jwt';
 import { getSubriteConfig } from './getSubriteConfig';
 
-export async function getRefreshToken(token?: JWT) {
+export async function getRefreshToken(token: JWT) {
+  if (!token.user) {
+    throw new Error('invalid token');
+  }
+  const { accessToken, refreshToken, accessTokenExpires } = token.user;
+  if (!accessToken || !refreshToken || !accessTokenExpires) {
+    throw new Error('invalid token');
+  }
+
   const almostExpiring = Date.now() - 60 * 1000 * 10;
-  if (
-    token?.user &&
-    token?.user?.refreshToken &&
-    token?.user?.accessTokenExpires < almostExpiring // before expiry
-  ) {
+  if (accessTokenExpires < almostExpiring) {
+    // before expiry
     const refreshedToken = await refreshAccessToken(
       {
-        accessToken: token.user.accessToken,
-        refreshToken: token.user.refreshToken,
-        accessTokenExpires: token.user.accessTokenExpires,
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+        accessTokenExpires: accessTokenExpires,
       },
       getSubriteConfig(),
     );

@@ -1,4 +1,5 @@
 'use server';
+import { Session } from 'next-auth';
 import { getProfileData } from '../lib/getProfile';
 
 function getAppAccessToken(headersMap: Headers) {
@@ -31,12 +32,15 @@ export async function createAppSession(headersMap: Headers) {
   if (!user) {
     throw new Error('Failed to get user data');
   }
+  const expires = new Date().getTime() + 1000 * 60 * 60 * 24 * 30;
   return {
     user: {
       ...user,
       accessToken: appAccessToken,
       refreshToken: '', // not used
-      accessTokenExpires: new Date().getTime() + 1000 * 60 * 60 * 24 * 30, // not used
+      accessTokenExpires: expires, // not used
     },
-  };
+    expires: new Date(expires).toISOString(),
+    sessionVersion: 1,
+  } as Session;
 }
