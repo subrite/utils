@@ -16,6 +16,9 @@ export default defineConfig([
     entry: {
       index: 'src/index.tsx',
     },
+    loader: {
+      '.css': 'local-css',
+    },
     outDir: 'dist',
     esbuildOptions: (options) => {
       options.jsx = 'automatic';

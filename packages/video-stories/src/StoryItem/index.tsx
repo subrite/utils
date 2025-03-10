@@ -4,9 +4,11 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { useInView } from 'react-intersection-observer';
 import MuxPlayer, { MuxPlayerProps, MuxPlayerRefAttributes } from '@mux/mux-player-react';
+import { GoMute, GoUnmute } from 'react-icons/go';
 
 import { useStoryPlayback } from '../hooks/useStoryPlayback';
-import { GoMute, GoUnmute } from 'react-icons/go';
+import styles from './storyItem.module.css';
+import { ThemeType } from '../types';
 
 type Props = {
   title: string | null;
@@ -18,6 +20,7 @@ type Props = {
   setOpeningPathname: React.Dispatch<React.SetStateAction<string | null>>;
   currentSlug: string;
   isFullScreen: boolean;
+  theme: ThemeType;
 };
 
 export function StoryItem({
@@ -30,6 +33,7 @@ export function StoryItem({
   setOpeningPathname,
   currentSlug,
   isFullScreen,
+  theme,
 }: Props) {
   let timeout: NodeJS.Timeout;
   let navTimeout: NodeJS.Timeout;
@@ -169,33 +173,33 @@ export function StoryItem({
       onClick={onStoryClick}
       onMouseEnter={onHover}
       className={clsx(
-        'relative group flex w-full flex-col rounded-2xl',
+        styles.storyItem,
         {
-          'min-w-64 max-w-72 gap-4 h-full': !isFullScreen,
-          'h-full min-h-[100vh] items-center justify-center max-w-md': isFullScreen,
+          [styles.storyItemNs]: !isFullScreen,
+          [styles.storyItemFs]: isFullScreen,
         },
         isFullScreen && ready ? (ready ? 'visible' : 'invisible') : 'visible', // hide story item if not ready in fullscreen
       )}
     >
       <div
-        className={clsx('relative overflow-hidden', {
-          'rounded-2xl h-full w-full aspect-[9/16]': !isFullScreen,
-          'story-video-container flex justify-center ': isFullScreen,
+        className={clsx(styles.videoPlayerWrapper, {
+          [styles.videoPlayerWrapperNs]: !isFullScreen,
+          [styles.videoPlayerWrapperFs]: isFullScreen,
         })}
       >
         <MuxPlayer
           ref={playerRef}
-          preload="metadata"
+          // preload="metadata"
           onLoadedMetadata={(e) => {
             setReady(true);
           }}
           playbackId={isFullScreen ? playbackId : previewPlaybackId || playbackId}
           loop={true}
           autoPlay={false}
-          className={clsx('story-video-player-base', {
-            'story-video-player-preview': !isFullScreen,
+          className={clsx(styles.videoPlayerBase, {
+            [styles.videoPlayerPreview]: !isFullScreen,
           })}
-          accentColor="#09542c"
+          accentColor={theme.primaryColor}
           currentTime={isPaused ? 0 : undefined}
           muted={!isFullScreen ? true : (playerState?.isMuted ?? true)}
           onVolumeChange={onVolume}
@@ -203,21 +207,17 @@ export function StoryItem({
           playerInitTime={0}
         />
         {title ? (
-          <h3 className="absolute bottom-8 p-4 text-lg font-bold leading-7 text-white">
-            <span className="bg-primary text-balance box-decoration-clone px-2">{title}</span>
+          <h3 className={styles.title}>
+            <span className={styles.titleSpan}>{title}</span>
           </h3>
         ) : null}
       </div>
       <div
-        className={clsx('flex flex-col absolute visible right-[5%] bottom-[25%] ', {
-          invisible: !isFullScreen || !ready,
+        className={clsx(styles.controlSection, {
+          [styles.hidden]: !isFullScreen || !ready,
         })}
       >
-        <button
-          type="button"
-          className="text-white p-3 hover:bg-opacity-90 w-15 h-15 rounded-full bg-gray-500 bg-opacity-70"
-          onClick={onMuteUnmute}
-        >
+        <button type="button" className={styles.muteButton} onClick={onMuteUnmute}>
           {!playerState?.isMuted ? <GoUnmute size={25} /> : <GoMute size={25} />}
         </button>
       </div>

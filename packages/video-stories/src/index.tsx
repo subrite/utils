@@ -1,6 +1,5 @@
 'use client';
 
-import './styles.css';
 import clsx from 'clsx';
 import { IoMdClose } from 'react-icons/io';
 import { GrDown, GrNext, GrPrevious, GrUp } from 'react-icons/gr';
@@ -10,12 +9,16 @@ import { StoryPortal } from './StoryPortal';
 import { StoryItem } from './StoryItem';
 import { StoryPlaybackProvider } from './contexts/StoryPlayback';
 
+import styles from './stories.module.css';
+import { ThemeType } from './types';
+
 type Props = {
   defaultPathname: string;
   videoStories?: any[];
+  theme?: Partial<ThemeType>;
 };
 
-function Stories({ defaultPathname = '/stories', videoStories }: Props) {
+function Stories({ defaultPathname = '/stories', videoStories, theme }: Props) {
   const {
     emblaRef,
     isFullScreen,
@@ -32,33 +35,40 @@ function Stories({ defaultPathname = '/stories', videoStories }: Props) {
     videoStories,
   });
 
+  const storyTheme = {
+    primaryColor: '#44816f',
+    secondaryColor: '#ffffff',
+    ...theme,
+  };
+
   return (
     <StoryPortal isFullScreen={isFullScreen}>
+      <style>
+        {`
+
+         :root {
+          --sl-primary-color: ${storyTheme.primaryColor};
+          --sl-secondary-color: ${storyTheme.secondaryColor};
+         }
+        `}
+      </style>
       {isFullScreen && (
         <div>
-          <button
-            type="button"
-            className="absolute right-1 top-1 z-40 rounded-md p-1 text-white hover:bg-gray-800 lg:right-6 lg:top-6 "
-            onClick={onCloseFullScreen}
-          >
+          <button type="button" className={styles.closeButton} onClick={onCloseFullScreen}>
             <IoMdClose size={30} />
           </button>
         </div>
       )}
-      <div
-        className={clsx('relative flex w-full flex-col', {
-          'w-full': !isFullScreen,
-        })}
-      >
+      <div className={clsx(styles.container)}>
         <div
           ref={emblaRef}
-          className={clsx('w-full overflow-hidden md:mx-0 md:w-full md:max-w-full', {
-            'flex items-center justify-center': isFullScreen,
+          className={clsx(styles.sliderContainer, {
+            [styles.center]: isFullScreen,
           })}
         >
           <div
-            className={clsx('flex gap-3', {
-              'h-screen w-screen flex-col items-center': isFullScreen,
+            className={clsx(styles.slideWrapper, {
+              [styles.slideWrapperFullscreen]: isFullScreen,
             })}
           >
             {videoStories?.map((videoStory) => {
@@ -70,8 +80,8 @@ function Stories({ defaultPathname = '/stories', videoStories }: Props) {
               return (
                 <div
                   key={videoStory._id}
-                  className={clsx('flex-col items-center justify-center', {
-                    'flex w-screen flex-col items-center justify-center gap-4': isFullScreen,
+                  className={clsx(styles.centerCol, {
+                    [styles.fsSlideItemWrapper]: isFullScreen,
                   })}
                 >
                   <StoryItem
@@ -84,6 +94,7 @@ function Stories({ defaultPathname = '/stories', videoStories }: Props) {
                     setOpeningPathname={setOpeningPathname}
                     currentSlug={currentSlug}
                     isFullScreen={isFullScreen}
+                    theme={storyTheme}
                   />
                 </div>
               );
@@ -92,23 +103,22 @@ function Stories({ defaultPathname = '/stories', videoStories }: Props) {
         </div>
 
         <div
-          className={clsx('absolute w-full', {
-            'invisible bottom-[50%] left-20 lg:visible': isFullScreen,
-            'left-0 top-[40%] w-[98%]': !isFullScreen,
+          className={clsx(styles.navigationSectionFull, {
+            [styles.navigationSection]: isFullScreen,
+            [styles.navigationSectionTopFull]: !isFullScreen,
           })}
         >
           <div
-            className={clsx('mt-4 flex', {
-              'mx-1 justify-between': !isFullScreen,
-              'h-20 w-9 flex-col items-center justify-center gap-3': isFullScreen,
+            className={clsx(styles.navigationButtonContainer, {
+              [styles.navigationButtonContainerNs]: !isFullScreen,
+              [styles.navigationButtonContainerFs]: isFullScreen,
             })}
           >
             <button
               type="button"
               className={clsx({
-                'text-primary bg-white p-1 opacity-50 transition-opacity ease-in-out hover:opacity-100':
-                  !isFullScreen,
-                'rounded-md  p-1 text-white hover:bg-gray-700 disabled:bg-gray-800': isFullScreen,
+                [styles.navigationButton]: !isFullScreen,
+                [styles.navigationButtonFs]: isFullScreen,
               })}
               onClick={onPrevButtonClick}
               disabled={prevBtnDisabled}
@@ -118,9 +128,8 @@ function Stories({ defaultPathname = '/stories', videoStories }: Props) {
             <button
               type="button"
               className={clsx({
-                'text-primary bg-white p-1 opacity-50 transition-opacity ease-in-out hover:opacity-100':
-                  !isFullScreen,
-                'rounded-md  p-1 text-white hover:bg-gray-700 disabled:bg-gray-800': isFullScreen,
+                [styles.navigationButton]: !isFullScreen,
+                [styles.navigationButtonFs]: isFullScreen,
               })}
               onClick={onNextButtonClick}
               disabled={nextBtnDisabled}
