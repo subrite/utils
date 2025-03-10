@@ -9,6 +9,7 @@ import useStory from './hooks/useStory';
 import { StoryPortal } from './StoryPortal';
 import { StoryItem } from './StoryItem';
 import { StoryPlaybackProvider } from './contexts/StoryPlayback';
+import styles from './indexStyles.module.css';
 
 type Props = {
   defaultPathname: string;
@@ -36,12 +37,9 @@ function Stories({ defaultPathname = '/stories', videoStories }: Props) {
     <StoryPortal isFullScreen={isFullScreen}>
       {isFullScreen && (
         <div>
-          <button
-            type="button"
-            className="absolute right-1 top-1 z-40 rounded-md p-1 text-white hover:bg-gray-800 lg:right-6 lg:top-6 "
-            onClick={onCloseFullScreen}
-          >
+          <button type="button" className={styles.closeButton} onClick={onCloseFullScreen}>
             <IoMdClose size={30} />
+            Close
           </button>
         </div>
       )}

@@ -1,0 +1,9 @@
+.closeButton {
+  position: absolute;
+  right: 0.25rem; /* 1 (tailwind spacing) = 0.25rem */
+  top: 0.25rem;
+  z-index: 40;
+  border-radius: 0.375rem; /* rounded-md */
+  padding: 0.25rem;
+  color: white;
+}
