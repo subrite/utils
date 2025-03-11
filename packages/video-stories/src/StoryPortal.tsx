@@ -15,9 +15,10 @@ const Component = ({ children, isFullScreen }: PortalProps) => (
 );
 
 export function StoryPortal({ children, isFullScreen }: PortalProps) {
-  if (!isFullScreen) return <Component isFullScreen={isFullScreen}>{children}</Component>;
+  if (!isFullScreen || typeof document === 'undefined')
+    return <Component isFullScreen={isFullScreen}>{children}</Component>;
 
-  const modalRoot = document.getElementsByTagName('body')?.item(0);
+  const modalRoot = document?.getElementsByTagName('body')?.item(0);
 
   if (!modalRoot) return null;
 

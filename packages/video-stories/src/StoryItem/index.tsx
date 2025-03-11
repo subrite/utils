@@ -1,5 +1,5 @@
 'use client';
-import React, { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
 import { useInView } from 'react-intersection-observer';
@@ -44,13 +44,13 @@ export function StoryItem({
     fallbackInView: false,
   });
 
-  const [ready, setReady] = React.useState(false);
+  const [ready, setReady] = useState(false);
   const fullSlug = `${defaultPathname}/${slug}`;
   const { isPaused, playerState, updatePlayerState } = useStoryPlayback({
     slug: fullSlug,
     playBackId: playbackId,
   });
-  const playerRef = React.useRef<MuxPlayerRefAttributes>(null);
+  const playerRef = useRef<MuxPlayerRefAttributes>(null);
 
   const onStoryClick = (e: React.MouseEvent) => {
     // prevent default link behavior
@@ -164,6 +164,7 @@ export function StoryItem({
       }
     }
   };
+
   return (
     <Link
       ref={ref}

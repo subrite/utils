@@ -2,3 +2,36 @@ export type ThemeType = {
   primaryColor: string;
   secondaryColor: string;
 };
+
+export type VideStory = {
+  _id: string;
+  _createdAt: string;
+  title: string | null;
+  slug: string | null;
+  previewImage: null;
+  previewVideo: {
+    asset: null;
+  } | null;
+  video: {
+    asset: null;
+  } | null;
+};
+
+export type VideoStories = VideStory[];
+
+export type StoryProps = {
+  sliceLimit?: number;
+  defaultPathname: string;
+  initialStories: VideoStories;
+  theme?: Partial<ThemeType>;
+  mode: 'auto' | 'manual';
+  getStories?: ({
+    from,
+    to,
+    slug,
+  }: {
+    from?: number;
+    to?: number;
+    slug?: string;
+  }) => Promise<VideoStories>;
+};

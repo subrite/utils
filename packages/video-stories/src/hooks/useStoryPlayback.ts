@@ -1,6 +1,5 @@
 import { useContext } from 'react';
 import { StoryPlayback } from '../contexts/StoryPlayback';
-import useStory from './useStory';
 
 export const useStoryPlayback = ({ slug, playBackId }: { slug?: string; playBackId?: string }) => {
   const context = useContext(StoryPlayback);
