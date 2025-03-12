@@ -28,6 +28,9 @@ export default function useStory({
   const [loadingMore, setLoadingMore] = useState(false);
   const [currentStories, setStories] = useState(initialStories);
 
+  if (sliceLimit < 4) {
+    console.error('sliceLimit must be at least 4');
+  }
   // --- Derived Values ---
   const isFullScreen = pathname.split('/').includes(defaultPathname.replace('/', ''));
   const storyTheme = { primaryColor: '#44816f', secondaryColor: '#ffffff', ...theme };
@@ -120,11 +123,11 @@ export default function useStory({
       if (!listenForScrollRef.current) return;
 
       setLoadingMore((loadingMore) => {
-        const lastSlide = emblaApi.slideNodes().length - 1;
+        // for extra time we use lastSlide - 3
+        let lastSlide = emblaApi.slideNodes().length - 3;
+        lastSlide = lastSlide < 0 ? 0 : lastSlide;
         const lastSlideInView = emblaApi.slidesInView().includes(lastSlide);
         const shouldLoadMore = !loadingMore && lastSlideInView && mode === 'auto';
-
-        console.log('lastSlideInView:', lastSlideInView, 'shouldLoadMore:', shouldLoadMore);
 
         if (shouldLoadMore) {
           listenForScrollRef.current = false;
@@ -202,14 +205,6 @@ export default function useStory({
       if (!emblaApi) return;
       if (slideIndex[slug] !== undefined) {
         emblaApi.scrollTo(slideIndex[slug], true);
-      } else {
-        if (!getStories || mode === 'manual') {
-          return;
-        }
-        const stories = await getStories({ slug });
-        setStories((currentStoriesState) => {
-          return [...currentStoriesState, ...stories];
-        });
       }
     },
     [emblaApi, slideIndex],
