@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import React from 'react';
 import ReactDOM from 'react-dom';
-import styles from './storyPortal.module.css';
+import styles from './portal.module.css';
 
 type PortalProps = {
   children: React.ReactNode;

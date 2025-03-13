@@ -10,7 +10,7 @@ import { StoryItem } from './StoryItem';
 import { StoryPlaybackProvider } from './contexts/StoryPlayback';
 import type { StoryProps } from './types';
 
-import styles from './stories.module.css';
+import styles from './storyMain.module.css';
 import Theme from './Theme';
 
 export default function Stories(props: StoryProps) {
