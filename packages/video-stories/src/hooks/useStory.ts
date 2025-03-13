@@ -56,6 +56,7 @@ export default function useStory({
 
   // --- Embla Options & Plugins ---
   const emblaOptions: EmblaOptionsType = {
+    loop: isFullScreen,
     dragFree: !isFullScreen,
     dragThreshold: isFullScreen ? 1 : 10,
     duration: 20,

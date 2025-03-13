@@ -8,7 +8,6 @@ export type VideStory = {
   _createdAt: string;
   title: string | null;
   slug: string | null;
-  previewImage: null;
   previewVideo: {
     asset: null;
   } | null;
