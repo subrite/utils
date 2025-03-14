@@ -121,14 +121,22 @@
 .navigationButton {
   color: var(--sl-secondary-color);
   background-color: var(--sl-primary-color);
-  padding: 0.25rem; /* 1 (unit) in Tailwind equals 0.25rem */
-  opacity: 0.5;
+  padding: 0.25rem 0.5rem;
+  opacity: 0.7;
   transition: opacity 0.2s ease-in-out;
   cursor: pointer;
+  border-radius: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .navigationButton:hover {
   opacity: 1;
+}
+
+.navigationButton:disabled {
+  visibility: hidden;
 }
 
 .navigationButtonFs {

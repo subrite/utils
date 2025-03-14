@@ -107,17 +107,19 @@ export default function Stories(props: StoryProps) {
               >
                 {isFullScreen ? <GrUp size={30} /> : <GrPrevious size={30} />}
               </button>
-              <button
-                type="button"
-                className={clsx({
-                  [styles.navigationButton]: !isFullScreen,
-                  [styles.navigationButtonFs]: isFullScreen,
-                })}
-                onClick={onNextButtonClick}
-                disabled={nextBtnDisabled}
-              >
-                {isFullScreen ? <GrDown size={30} /> : <GrNext size={30} />}
-              </button>
+              {
+                <button
+                  type="button"
+                  className={clsx({
+                    [styles.navigationButton]: !isFullScreen,
+                    [styles.navigationButtonFs]: isFullScreen,
+                  })}
+                  onClick={onNextButtonClick}
+                  disabled={nextBtnDisabled}
+                >
+                  {isFullScreen ? <GrDown size={30} /> : <GrNext size={30} />}
+                </button>
+              }
             </div>
           </div>
         </div>
