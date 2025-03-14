@@ -55,16 +55,13 @@ export function StoryItem({
   const onStoryClick = (e: React.MouseEvent) => {
     // prevent default link behavior
     e.preventDefault();
+    e.stopPropagation();
 
     // handle browser url/history state
     if (!isFullScreen) {
       setOpeningPathname(currentSlug);
       window.history.pushState({}, '', fullSlug);
     }
-    setTimeout(() => {
-      // debounce scroll to slide, timeout is needed to avoid scroll interruption
-      scrollToSlug(slug);
-    }, 300);
   };
 
   const onHover = useCallback(() => {
@@ -194,6 +191,7 @@ export function StoryItem({
           onLoadedMetadata={(e) => {
             setReady(true);
           }}
+          playsInline={true}
           playbackId={isFullScreen ? playbackId : previewPlaybackId || playbackId}
           loop={true}
           autoPlay={false}
@@ -208,7 +206,7 @@ export function StoryItem({
           playerInitTime={0}
         />
         {title ? (
-          <h3 className={styles.title}>
+          <h3 className={clsx(styles.title, { [styles.titleFs]: isFullScreen })}>
             <span className={styles.titleSpan}>{title}</span>
           </h3>
         ) : null}

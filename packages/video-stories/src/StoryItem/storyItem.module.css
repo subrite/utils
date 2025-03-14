@@ -3,13 +3,17 @@
   padding: 0.75rem;
   width: 3.75rem;
   height: 3.75rem;
-  border-radius: 50%;
+  border-radius: 100%;
   background-color: rgba(107, 114, 128, 0.7);
   transition: background-color 0.2s ease-in-out;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 .muteButton:hover {
-  background-color: rgba(107, 114, 128, 0.9);
+  background-color: var(--sl-primary-color);
 }
 
 .controlSection {
@@ -27,25 +31,28 @@
 
 .title {
   position: absolute;
-  bottom: 2rem;
-  padding: 1rem;
-  font-size: 1.125rem;
+  bottom: 2.5rem;
+  font-size: 1rem;
   font-weight: bold;
-  line-height: 1.75rem;
-  color: var( --sl-secondary-color);
+  color: var(--sl-secondary-color);
+  width: 83%;
+}
+.titleFs {
+  bottom: 5rem;
+  font-size: 1.4rem;
 }
 
 .titleSpan {
   background-color: var(--sl-primary-color);
   text-wrap: balance;
   box-decoration-break: clone;
-  padding-left: 0.5rem;
-  padding-right: 0.5rem;
 }
 
 .videoPlayerWrapper {
   position: relative;
   overflow: hidden;
+  display: flex;
+  justify-content: center;
 }
 
 .videoPlayerWrapperNs {
