@@ -51,7 +51,7 @@ export function StoryItem({
     playBackId: playbackId,
   });
 
-  const playerRef = useRef<MuxPlayerRefAttributes>(null);
+  const playerRef = useRef<MuxPlayerRefAttributes | HTMLVideoElement>(null);
 
   const onStoryClick = useCallback(
     (e: React.MouseEvent) => {
@@ -225,7 +225,7 @@ export function StoryItem({
       >
         {isHlsSupported ? (
           <video
-            ref={playerRef as any}
+            ref={playerRef as React.RefObject<HTMLVideoElement>}
             poster={getPosterUrl()}
             src={`https://stream.mux.com/${videoPlaybackId}.m3u8`}
             controls={false}
@@ -238,14 +238,16 @@ export function StoryItem({
             onVolumeChange={onVolume as ReactEventHandler<HTMLVideoElement>}
             onError={(e) => console.error(e)}
             onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              playerRef.current?.paused ? playerRef.current?.play() : playerRef.current?.pause();
+              if (isFullScreen) {
+                e.preventDefault();
+                e.stopPropagation();
+                playerRef.current?.paused ? playerRef.current?.play() : playerRef.current?.pause();
+              }
             }}
           />
         ) : (
           <MuxPlayer
-            ref={playerRef}
+            ref={playerRef as React.RefObject<MuxPlayerRefAttributes>}
             preload="none"
             poster={getPosterUrl()}
             onLoadedMetadata={onMetadataLoad as MuxPlayerProps['onLoadedMetadata']}
