@@ -1,8 +1,11 @@
 'use client';
 
 import clsx from 'clsx';
-import { IoMdClose } from 'react-icons/io';
-import { GrDown, GrNext, GrPrevious, GrUp } from 'react-icons/gr';
+import { IoMdClose } from '@react-icons/all-files/io/IoMdClose';
+import { GrDown } from '@react-icons/all-files/gr/GrDown';
+import { GrNext } from '@react-icons/all-files/gr/GrNext';
+import { GrPrevious } from '@react-icons/all-files/gr/GrPrevious';
+import { GrUp } from '@react-icons/all-files/gr/GrUp';
 
 import useStory from './hooks/useStory';
 import { StoryPortal } from './StoryPortal';

@@ -4,8 +4,8 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { useInView } from 'react-intersection-observer';
 import MuxPlayer, { MuxPlayerProps, MuxPlayerRefAttributes } from '@mux/mux-player-react';
-import { GoMute, GoUnmute } from 'react-icons/go';
-
+import { GoMute } from '@react-icons/all-files/go/GoMute';
+import { GoUnmute } from '@react-icons/all-files/go/GoUnmute';
 import { useStoryPlayback } from '../hooks/useStoryPlayback';
 import styles from './storyItem.module.css';
 import { ThemeType } from '../types';
@@ -29,7 +29,6 @@ export function StoryItem({
   previewPlaybackId,
   slug,
   defaultPathname,
-  scrollToSlug,
   setOpeningPathname,
   currentSlug,
   isFullScreen,
@@ -46,10 +45,12 @@ export function StoryItem({
   });
 
   const fullSlug = `${defaultPathname}/${slug}`;
+
   const { isPaused, playerState, updatePlayerState } = useStoryPlayback({
     slug: fullSlug,
     playBackId: playbackId,
   });
+
   const playerRef = useRef<MuxPlayerRefAttributes>(null);
 
   const onStoryClick = useCallback(
@@ -138,36 +139,53 @@ export function StoryItem({
     }
   }, [isFullScreen]);
 
-  useEffect(() => {
-    // handle play/pause
-    async function playPause() {
-      if (document?.readyState !== 'loading' && playerRef.current) {
-        try {
-          if (isPaused && !playerRef.current.paused) {
-            // synch
-            playerRef.current.pause();
-          } else if (!isPaused && playerRef.current.paused) {
-            try {
-              await playerRef.current.play();
-            } catch (e) {
-              console.error(e);
-            }
+  // handle play/pause
+  const playPause = useCallback(async () => {
+    if (document?.readyState !== 'loading' && playerRef.current) {
+      try {
+        if (isPaused && !playerRef.current.paused) {
+          // synch
+          playerRef.current.pause();
+        } else if (!isPaused && playerRef.current.paused) {
+          try {
+            await playerRef.current.play();
+          } catch (e) {
+            console.error(e);
           }
-        } catch (e) {
-          console.error(e);
         }
+      } catch (e) {
+        console.error(e);
       }
     }
+  }, [playerRef, isPaused]);
 
+  useEffect(() => {
     // debounce play/pause to avoid multiple play/pause events and abort error
     if (timeout?.current) clearTimeout(timeout?.current);
     timeout.current = setTimeout(() => {
-      playPause();
-    }, 300);
+      try {
+        playPause();
+      } catch (e) {
+        console.warn('play/pause error', e);
+      }
+    }, 10);
     return () => {
       if (timeout?.current) clearTimeout(timeout.current);
     };
   }, [isPaused, playerRef]);
+
+  const videoPlaybackId = isFullScreen ? playbackId : previewPlaybackId || playbackId;
+
+  const getPosterUrl = useCallback(() => {
+    const posterUrl = new URL(`https://image.mux.com/${videoPlaybackId}/thumbnail.webp`);
+    if (isFullScreen) {
+      posterUrl.searchParams.set('width', '960');
+    } else {
+      posterUrl.searchParams.set('width', '480');
+    }
+    posterUrl.searchParams.set('time', '0');
+    return posterUrl.toString();
+  }, [videoPlaybackId, isFullScreen]);
 
   return (
     <Link
@@ -194,10 +212,11 @@ export function StoryItem({
       >
         <MuxPlayer
           ref={playerRef}
-          preload="metadata"
+          preload="none"
+          poster={getPosterUrl()}
           onLoadedMetadata={onMetadataLoad}
           playsInline={true}
-          playbackId={isFullScreen ? playbackId : previewPlaybackId || playbackId}
+          playbackId={videoPlaybackId}
           loop={true}
           autoPlay={false}
           className={clsx(styles.videoPlayerBase, {
