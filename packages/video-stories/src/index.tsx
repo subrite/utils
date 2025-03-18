@@ -65,7 +65,7 @@ export default function Stories(props: StoryProps) {
                 return (
                   <div
                     key={videoStory._id}
-                    className={clsx(styles.centerCol, {
+                    className={clsx(styles.slideItem, {
                       [styles.fsSlideItemWrapper]: isFullScreen,
                     })}
                   >

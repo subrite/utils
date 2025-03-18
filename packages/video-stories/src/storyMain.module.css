@@ -33,6 +33,7 @@
   overflow: hidden;
   margin-left: 0;
   margin-right: 0;
+  will-change: transform;
 }
 
 @media (min-width: 768px) {
@@ -47,10 +48,11 @@
   align-items: center;
 }
 
-.centerCol {
+.slideItem {
   display: flex;
   flex-direction: column;
   align-items: center;
+  transform: translate3d(0, 0, 0);
 }
 
 .fsSlideItemWrapper {
@@ -65,6 +67,7 @@
 .slideWrapper {
   display: flex;
   gap: 0.75rem;
+  touch-action: pan-y pinch-zoom;
 }
 .slideWrapperFullscreen {
   height: 100vh;
@@ -72,6 +75,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  touch-action: pan-y pinch-zoom;
 }
 
 .navigationSectionFull {
