@@ -16,6 +16,7 @@ export default defineConfig([
     entry: {
       index: 'src/index.tsx',
     },
+    watch: 'src/**/*',
     loader: {
       '.css': 'local-css',
     },
