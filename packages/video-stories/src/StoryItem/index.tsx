@@ -35,8 +35,9 @@ export function StoryItem({
   isFullScreen,
   theme,
 }: Props) {
-  let timeout: NodeJS.Timeout;
-  let navTimeout: NodeJS.Timeout;
+  const timeout = useRef<NodeJS.Timeout | null>(null);
+  const navTimeout = useRef<NodeJS.Timeout | null>(null);
+  const ready = useRef(false);
 
   const { ref, inView } = useInView({
     threshold: 0.8,
@@ -44,7 +45,6 @@ export function StoryItem({
     fallbackInView: false,
   });
 
-  const [ready, setReady] = useState(false);
   const fullSlug = `${defaultPathname}/${slug}`;
   const { isPaused, playerState, updatePlayerState } = useStoryPlayback({
     slug: fullSlug,
@@ -52,32 +52,57 @@ export function StoryItem({
   });
   const playerRef = useRef<MuxPlayerRefAttributes>(null);
 
-  const onStoryClick = (e: React.MouseEvent) => {
-    // prevent default link behavior
-    e.preventDefault();
-    e.stopPropagation();
+  const onStoryClick = useCallback(
+    (e: React.MouseEvent) => {
+      // prevent default link behavior
+      e.preventDefault();
+      e.stopPropagation();
 
-    // handle browser url/history state
-    if (!isFullScreen) {
-      setOpeningPathname(currentSlug);
-      window.history.pushState({}, '', fullSlug);
-    }
-  };
+      // handle browser url/history state
+      if (!isFullScreen) {
+        setOpeningPathname(currentSlug);
+        window.history.pushState({}, '', fullSlug);
+      }
+    },
+    [isFullScreen, currentSlug, fullSlug],
+  );
 
   const onHover = useCallback(() => {
     // on hover during out of fullscreen, document must be loaded to avoid play event interruption
     if (!isFullScreen && document.readyState !== 'loading') {
       updatePlayerState({ slug: fullSlug, playBackId: playbackId });
     }
-  }, [isFullScreen, fullSlug, playbackId, updatePlayerState]);
+  }, [isFullScreen, fullSlug, playbackId]);
+
+  const onVolume: MuxPlayerProps['onVolumeChange'] = useCallback(() => {
+    // update playerState if player volume is changed by user
+    if (playerRef.current?.muted !== playerState.isMuted) {
+      updatePlayerState({ isMuted: playerRef.current?.muted });
+    }
+  }, [playerRef, playerState]);
+
+  const onMuteUnmute = useCallback(() => {
+    // mute/unmute player
+    if (playerRef.current) {
+      if (playerRef.current.muted && playerState?.isMuted) {
+        updatePlayerState({ isMuted: false });
+      } else if (!playerRef.current.muted && !playerState?.isMuted) {
+        updatePlayerState({ isMuted: true });
+      }
+    }
+  }, [playerRef, playerState]);
+
+  const onMetadataLoad: MuxPlayerProps['onLoadedMetadata'] = useCallback(() => {
+    ready.current = true;
+  }, []);
 
   useEffect(() => {
     // on view
     if (inView && isFullScreen) {
       if (currentSlug !== fullSlug) {
         // debounce push state to avoid multiple push state events during carousel scroll
-        if (navTimeout) clearTimeout(navTimeout);
-        navTimeout = setTimeout(() => {
+        if (navTimeout?.current) clearTimeout(navTimeout.current);
+        navTimeout.current = setTimeout(() => {
           window.history.pushState({}, '', fullSlug);
         }, 50);
       } else {
@@ -85,16 +110,9 @@ export function StoryItem({
       }
     }
     return () => {
-      if (navTimeout) clearTimeout(navTimeout);
+      if (navTimeout.current) clearTimeout(navTimeout.current);
     };
   }, [inView, fullSlug, isFullScreen, currentSlug]);
-
-  const onVolume: MuxPlayerProps['onVolumeChange'] = (e) => {
-    // update playerState if player volume is changed by user
-    if (playerRef.current?.muted !== playerState.isMuted) {
-      updatePlayerState({ isMuted: playerRef.current?.muted });
-    }
-  };
 
   useEffect(() => {
     // mute player if playerState is muted
@@ -142,25 +160,14 @@ export function StoryItem({
     }
 
     // debounce play/pause to avoid multiple play/pause events and abort error
-    if (timeout) clearTimeout(timeout);
-    timeout = setTimeout(() => {
+    if (timeout?.current) clearTimeout(timeout?.current);
+    timeout.current = setTimeout(() => {
       playPause();
     }, 300);
     return () => {
-      if (timeout) clearTimeout(timeout);
+      if (timeout?.current) clearTimeout(timeout.current);
     };
-  }, [isPaused]);
-
-  const onMuteUnmute = () => {
-    // mute/unmute player
-    if (playerRef.current) {
-      if (playerRef.current.muted && playerState?.isMuted) {
-        updatePlayerState({ isMuted: false });
-      } else if (!playerRef.current.muted && !playerState?.isMuted) {
-        updatePlayerState({ isMuted: true });
-      }
-    }
-  };
+  }, [isPaused, playerRef]);
 
   return (
     <Link
@@ -176,7 +183,7 @@ export function StoryItem({
           [styles.storyItemNs]: !isFullScreen,
           [styles.storyItemFs]: isFullScreen,
         },
-        isFullScreen && ready ? (ready ? 'visible' : 'invisible') : 'visible', // hide story item if not ready in fullscreen
+        isFullScreen && ready.current ? (ready.current ? 'visible' : 'invisible') : 'visible', // hide story item if not ready in fullscreen
       )}
     >
       <div
@@ -187,10 +194,8 @@ export function StoryItem({
       >
         <MuxPlayer
           ref={playerRef}
-          // preload="metadata"
-          onLoadedMetadata={(e) => {
-            setReady(true);
-          }}
+          preload="metadata"
+          onLoadedMetadata={onMetadataLoad}
           playsInline={true}
           playbackId={isFullScreen ? playbackId : previewPlaybackId || playbackId}
           loop={true}
@@ -213,7 +218,7 @@ export function StoryItem({
       </div>
       <div
         className={clsx(styles.controlSection, {
-          [styles.hidden]: !isFullScreen || !ready,
+          [styles.hidden]: !isFullScreen || !ready.current,
         })}
       >
         <button type="button" className={styles.muteButton} onClick={onMuteUnmute}>

@@ -1,6 +1,6 @@
 {
   "name": "@skavl-media/video-stories",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "description": "Video stories",
   "scripts": {
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",

@@ -1,4 +1,4 @@
-import { createContext, useState } from 'react';
+import { createContext, useCallback, useState } from 'react';
 
 type PlayerState = {
   slug?: string;
@@ -27,12 +27,12 @@ export const StoryPlayback = createContext(initialState);
 export function StoryPlaybackProvider({ children }: { children: React.ReactNode }) {
   const [playerState, setPlayerState] = useState<PlayerState>(initialState.playerState);
 
-  const updatePlayerState = (newState: PlayerState) => {
+  const updatePlayerState = useCallback((newState: PlayerState) => {
     setPlayerState((prevState) => ({
       ...prevState,
       ...newState,
     }));
-  };
+  }, []);
 
   return (
     <StoryPlayback.Provider
