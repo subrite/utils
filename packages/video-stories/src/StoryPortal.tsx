@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import React from 'react';
-import ReactDOM from 'react-dom';
+import { createPortal } from 'react-dom';
 import styles from './portal.module.css';
 
 type PortalProps = {
@@ -15,15 +15,12 @@ const Component = ({ children, isFullScreen }: PortalProps) => (
 );
 
 export function StoryPortal({ children, isFullScreen }: PortalProps) {
-  if (!isFullScreen || typeof document === 'undefined')
+  if (!isFullScreen || typeof document === 'undefined') {
     return <Component isFullScreen={isFullScreen}>{children}</Component>;
+  }
 
-  const modalRoot = document?.getElementsByTagName('body')?.item(0);
-
-  if (!modalRoot) return null;
-
-  return ReactDOM.createPortal(
+  return createPortal(
     <Component isFullScreen={isFullScreen}>{children}</Component>,
-    modalRoot,
+    document?.body,
   );
 }

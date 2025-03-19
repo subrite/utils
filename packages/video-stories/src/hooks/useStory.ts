@@ -201,11 +201,12 @@ export default function useStory({
   );
 
   const checkHlsSupport = useCallback(() => {
+    if (!isClient) return false;
     var video = document.createElement('video');
     return Boolean(
       video.canPlayType('application/vnd.apple.mpegURL') || video.canPlayType('audio/mpegurl'),
     );
-  }, []);
+  }, [isClient]);
 
   // Scroll to a specific story based on slug
   const scrollToSlug = useCallback(
@@ -249,6 +250,7 @@ export default function useStory({
 
   // Manage full screen body overflow and Escape key event
   useEffect(() => {
+    if (!isClient) return;
     if (isFullScreen) {
       document.body.style.overflow = 'hidden';
       document.addEventListener('keydown', onEscKeyDown);
@@ -259,7 +261,7 @@ export default function useStory({
     } else {
       document.body.style.overflow = 'unset';
     }
-  }, [isFullScreen, onEscKeyDown]);
+  }, [isFullScreen, onEscKeyDown, isClient]);
 
   // On hls supported plat form use native video player (iOS/Mac Safari)
   const isHlsSupported = checkHlsSupport();
