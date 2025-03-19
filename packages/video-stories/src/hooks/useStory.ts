@@ -200,6 +200,13 @@ export default function useStory({
     [onCloseFullScreen],
   );
 
+  const checkHlsSupport = useCallback(() => {
+    var video = document.createElement('video');
+    return Boolean(
+      video.canPlayType('application/vnd.apple.mpegURL') || video.canPlayType('audio/mpegurl'),
+    );
+  }, []);
+
   // Scroll to a specific story based on slug
   const scrollToSlug = useCallback(
     async (slug: string) => {
@@ -254,6 +261,9 @@ export default function useStory({
     }
   }, [isFullScreen, onEscKeyDown]);
 
+  // On hls supported plat form use native video player (iOS/Mac Safari)
+  const isHlsSupported = checkHlsSupport();
+
   // Mark as client-side rendered
   useEffect(() => {
     setIsClient(true);
@@ -279,5 +289,6 @@ export default function useStory({
     currentStories,
     storyTheme,
     defaultPathname,
+    isHlsSupported,
   };
 }

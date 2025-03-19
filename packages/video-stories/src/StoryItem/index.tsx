@@ -1,5 +1,5 @@
 'use client';
-import { ReactEventHandler, useCallback, useEffect, useRef, useState } from 'react';
+import { ReactEventHandler, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
 import { useInView } from 'react-intersection-observer';
@@ -21,6 +21,7 @@ type Props = {
   currentSlug: string;
   isFullScreen: boolean;
   theme: ThemeType;
+  isHlsSupported: boolean;
 };
 
 export function StoryItem({
@@ -33,10 +34,12 @@ export function StoryItem({
   currentSlug,
   isFullScreen,
   theme,
+  isHlsSupported,
 }: Props) {
   const timeout = useRef<NodeJS.Timeout | null>(null);
   const navTimeout = useRef<NodeJS.Timeout | null>(null);
   const ready = useRef(false);
+  const videoPlaybackId = isFullScreen ? playbackId : previewPlaybackId || playbackId;
 
   const { ref, inView } = useInView({
     threshold: 0.8,
@@ -48,7 +51,7 @@ export function StoryItem({
 
   const { isPaused, playerState, updatePlayerState } = useStoryPlayback({
     slug: fullSlug,
-    playBackId: playbackId,
+    playBackId: videoPlaybackId,
   });
 
   const playerRef = useRef<MuxPlayerRefAttributes | HTMLVideoElement>(null);
@@ -143,13 +146,12 @@ export function StoryItem({
 
   // handle play/pause
   const playPause = useCallback(async () => {
-    console.log('playPause');
     if (document?.readyState !== 'loading' && playerRef.current) {
       try {
         if (isPaused && !playerRef.current.paused) {
           // synch
           playerRef.current.pause();
-        } else if (!isPaused && playerRef.current.paused) {
+        } else if (!isPaused && playerState?.playBackId && playerRef.current.paused) {
           try {
             await playerRef.current.play();
           } catch (e) {
@@ -160,7 +162,7 @@ export function StoryItem({
         console.error(e);
       }
     }
-  }, [playerRef, isPaused]);
+  }, [playerRef, isPaused, playerState]);
 
   useEffect(() => {
     // debounce play/pause to avoid multiple play/pause events and abort error
@@ -177,7 +179,15 @@ export function StoryItem({
     };
   }, [isPaused, playerRef]);
 
-  const videoPlaybackId = isFullScreen ? playbackId : previewPlaybackId || playbackId;
+  const getPlaybackUrl = useCallback(() => {
+    const playbackUrl = new URL(`https://stream.mux.com/${videoPlaybackId}.m3u8`);
+    if (!isFullScreen) {
+      playbackUrl.searchParams.set('max_resolution', '720p');
+    } else {
+      playbackUrl.searchParams.set('max_resolution', '1080p');
+    }
+    return playbackUrl.toString();
+  }, [isFullScreen, videoPlaybackId]);
 
   const getPosterUrl = useCallback(() => {
     const posterUrl = new URL(`https://image.mux.com/${videoPlaybackId}/thumbnail.webp`);
@@ -188,17 +198,7 @@ export function StoryItem({
     }
     posterUrl.searchParams.set('time', '0');
     return posterUrl.toString();
-  }, [videoPlaybackId, isFullScreen]);
-
-  const checkHlsSupport = useCallback(() => {
-    var video = document.createElement('video');
-    return Boolean(
-      video.canPlayType('application/vnd.apple.mpegURL') || video.canPlayType('audio/mpegurl'),
-    );
-  }, []);
-
-  // On hls supported plat form use native video player (iOS/Mac Safari)
-  const isHlsSupported = checkHlsSupport();
+  }, [isFullScreen, videoPlaybackId]);
 
   return (
     <Link
@@ -208,14 +208,10 @@ export function StoryItem({
       }}
       onClick={onStoryClick}
       onMouseEnter={onHover}
-      className={clsx(
-        styles.storyItem,
-        {
-          [styles.storyItemNs]: !isFullScreen,
-          [styles.storyItemFs]: isFullScreen,
-        },
-        // isFullScreen && ready.current ? (ready.current ? 'visible' : 'invisible') : 'visible', // hide story item if not ready in fullscreen
-      )}
+      className={clsx(styles.storyItem, {
+        [styles.storyItemNs]: !isFullScreen,
+        [styles.storyItemFs]: isFullScreen,
+      })}
     >
       <div
         className={clsx(styles.videoPlayerWrapper, {
@@ -226,8 +222,9 @@ export function StoryItem({
         {isHlsSupported ? (
           <video
             ref={playerRef as React.RefObject<HTMLVideoElement>}
+            preload="none"
             poster={getPosterUrl()}
-            src={`https://stream.mux.com/${videoPlaybackId}.m3u8`}
+            src={getPlaybackUrl()}
             controls={false}
             autoPlay={false}
             muted={!isFullScreen ? true : (playerState?.isMuted ?? true)}
@@ -252,7 +249,7 @@ export function StoryItem({
             poster={getPosterUrl()}
             onLoadedMetadata={onMetadataLoad as MuxPlayerProps['onLoadedMetadata']}
             playsInline={true}
-            playbackId={videoPlaybackId}
+            playbackId={getPlaybackUrl()}
             loop={true}
             autoPlay={false}
             className={clsx(styles.videoPlayerBase, {

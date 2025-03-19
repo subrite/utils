@@ -31,6 +31,7 @@ export default function Stories(props: StoryProps) {
     currentStories,
     storyTheme,
     defaultPathname,
+    isHlsSupported,
   } = useStory(props);
 
   return (
@@ -80,6 +81,7 @@ export default function Stories(props: StoryProps) {
                       currentSlug={currentSlug}
                       isFullScreen={isFullScreen}
                       theme={storyTheme}
+                      isHlsSupported={isHlsSupported}
                     />
                   </div>
                 );
