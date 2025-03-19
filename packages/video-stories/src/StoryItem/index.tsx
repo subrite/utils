@@ -249,7 +249,8 @@ export function StoryItem({
             poster={getPosterUrl()}
             onLoadedMetadata={onMetadataLoad as MuxPlayerProps['onLoadedMetadata']}
             playsInline={true}
-            playbackId={getPlaybackUrl()}
+            playbackId={videoPlaybackId}
+            maxResolution={isFullScreen ? '1080p' : '720p'}
             loop={true}
             autoPlay={false}
             className={clsx(styles.videoPlayerBase, {
