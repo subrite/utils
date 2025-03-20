@@ -46,6 +46,16 @@ export default function Stories(props: StoryProps) {
           </div>
         )}
         <div className={clsx(styles.container)}>
+          {!isFullScreen && (
+            <button
+              type="button"
+              className={clsx(styles.navigationButtonPrev, styles.navigationButton)}
+              onClick={onPrevButtonClick}
+              disabled={prevBtnDisabled}
+            >
+              <GrPrevious size={30} />
+            </button>
+          )}
           <div
             ref={emblaRef}
             className={clsx(styles.sliderContainer, {
@@ -89,44 +99,41 @@ export default function Stories(props: StoryProps) {
             </div>
           </div>
 
-          <div
-            className={clsx(styles.navigationSectionFull, {
-              [styles.navigationSection]: isFullScreen,
-              [styles.navigationSectionTopFull]: !isFullScreen,
-            })}
-          >
-            <div
-              className={clsx(styles.navigationButtonContainer, {
-                [styles.navigationButtonContainerNs]: !isFullScreen,
-                [styles.navigationButtonContainerFs]: isFullScreen,
-              })}
+          {!isFullScreen && (
+            <button
+              type="button"
+              className={clsx(styles.navigationButtonNext, styles.navigationButton)}
+              onClick={onNextButtonClick}
+              disabled={nextBtnDisabled}
             >
-              <button
-                type="button"
-                className={clsx({
-                  [styles.navigationButton]: !isFullScreen,
-                  [styles.navigationButtonFs]: isFullScreen,
-                })}
-                onClick={onPrevButtonClick}
-                disabled={prevBtnDisabled}
-              >
-                {isFullScreen ? <GrUp size={30} /> : <GrPrevious size={30} />}
-              </button>
-              {
+              <GrNext size={30} />
+            </button>
+          )}
+
+          {isFullScreen && (
+            <div className={clsx(styles.navigationSection)}>
+              <div className={clsx(styles.navigationButtonContainer)}>
                 <button
                   type="button"
-                  className={clsx({
-                    [styles.navigationButton]: !isFullScreen,
-                    [styles.navigationButtonFs]: isFullScreen,
-                  })}
-                  onClick={onNextButtonClick}
-                  disabled={nextBtnDisabled}
+                  className={clsx(styles.navigationButtonFs)}
+                  onClick={onPrevButtonClick}
+                  disabled={prevBtnDisabled}
                 >
-                  {isFullScreen ? <GrDown size={30} /> : <GrNext size={30} />}
+                  <GrUp size={30} />
                 </button>
-              }
+                {
+                  <button
+                    type="button"
+                    className={clsx(styles.navigationButtonFs)}
+                    onClick={onNextButtonClick}
+                    disabled={nextBtnDisabled}
+                  >
+                    <GrDown size={30} />
+                  </button>
+                }
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </StoryPortal>
     </StoryPlaybackProvider>

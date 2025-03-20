@@ -1,18 +1,14 @@
 import { defineConfig, Options } from 'tsup';
 
-const cfg: Options = {
-  splitting: false,
-  sourcemap: true,
-  clean: false,
-  treeshake: false,
-  dts: true,
-  format: ['esm', 'cjs'],
-};
-
 export default defineConfig([
   {
-    ...cfg,
-    external: ['react', 'next', 'next-auth', 'react-dom'],
+    splitting: false,
+    sourcemap: true,
+    clean: false,
+    treeshake: false,
+    dts: true,
+    format: ['esm', 'cjs'],
+    external: ['react', 'next', 'react-dom'],
     entry: {
       index: 'src/index.tsx',
     },

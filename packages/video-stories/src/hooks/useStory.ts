@@ -60,7 +60,8 @@ export default function useStory({
     dragFree: !isFullScreen,
     dragThreshold: isFullScreen ? 1 : 10,
     duration: 20,
-    skipSnaps: isFullScreen,
+    skipSnaps: true,
+    inViewThreshold: 0.2,
     axis: isFullScreen ? 'y' : 'x',
     align: isFullScreen ? 'start' : 'center',
     watchSlides: (emblaApi) => {

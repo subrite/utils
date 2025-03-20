@@ -1,6 +1,6 @@
 {
   "name": "@skavl-media/video-stories",
-  "version": "2.1.10",
+  "version": "2.1.11",
   "description": "Video stories",
   "scripts": {
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "prettier": "3.5.3",
-    "tsup": "8.4.0",
+    "tsup": "8.3.0",
     "typescript": "5.7.2",
     "typescript-plugin-css-modules": "5.1.0"
   }

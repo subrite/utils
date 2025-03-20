@@ -225,6 +225,9 @@ export function StoryItem({
             preload="none"
             poster={getPosterUrl()}
             src={getPlaybackUrl()}
+            style={{
+              backgroundImage: `url(${getPosterUrl()})`,
+            }}
             controls={false}
             autoPlay={false}
             muted={!isFullScreen ? true : (playerState?.isMuted ?? true)}
@@ -247,6 +250,9 @@ export function StoryItem({
             ref={playerRef as React.RefObject<MuxPlayerRefAttributes>}
             preload="none"
             poster={getPosterUrl()}
+            style={{
+              backgroundImage: `url(${getPosterUrl()})`,
+            }}
             onLoadedMetadata={onMetadataLoad as MuxPlayerProps['onLoadedMetadata']}
             playsInline={true}
             playbackId={videoPlaybackId}
