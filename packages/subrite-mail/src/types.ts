@@ -1,12 +1,12 @@
 declare global {
-  var subriteMailSDKConfig:
-    | {
-        m2mToken: string;
-        baseUrl: string;
-        headers?: Record<string, string>;
-      }
-    | undefined;
+  var subriteMailSDKConfig: Config | undefined;
 }
+
+export type Config = {
+  m2mToken: string;
+  baseUrl: string;
+  headers?: Record<string, string>;
+};
 
 export type CommunicationChannel = {
   senderName: string;

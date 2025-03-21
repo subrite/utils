@@ -3,8 +3,9 @@
   "version": "0.0.1",
   "description": "Mail package for Subrite",
   "scripts": {
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "build": "tsup",
+    "test": "jest",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "prepublishOnly": "npm run build",
     "dev": "tsup --watch",
     "clean": "rm -rf .turbo && rm -rf node_modules && rm -rf dist"
@@ -31,8 +32,12 @@
     "@types/node": ">=20.0.0"
   },
   "devDependencies": {
+    "@jest/globals": "29.7.0",
+    "jest": "29.7.0",
     "prettier": "3.5.3",
-    "tsup": "8.3.0",
+    "ts-jest": "29.2.6",
+    "ts-node": "^10.9.2",
+    "tsup": "8.4.0",
     "typescript": "5.7.3"
   }
 }
