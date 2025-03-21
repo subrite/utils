@@ -1,12 +1,9 @@
+import z from 'zod';
+import { ConfigSchema, ConsentSchema, EmailPayloadSchema } from './schema';
+
 declare global {
   var subriteMailSDKConfig: Config | undefined;
 }
-
-export type Config = {
-  m2mToken: string;
-  baseUrl: string;
-  headers?: Record<string, string>;
-};
 
 export type CommunicationChannel = {
   senderName: string;
@@ -23,18 +20,8 @@ export type PETokens = {
   myPageLink: string[];
 };
 
-export type ConsentPayload = {
-  status: 'subscribed' | 'unsubscribed';
-  email: string;
-};
+export type Config = z.infer<typeof ConfigSchema>;
 
-export type EmailPayload = {
-  communicationType: 'marketing' | 'information';
-  name: string;
-  senderId: number;
-  consentId: number | null;
-  segmentId: number;
-  subject: string;
-  emailPreviewText: string;
-  emailContent: string; // HTML is supported
-};
+export type ConsentPayload = z.infer<typeof ConsentSchema>;
+
+export type EmailPayload = z.infer<typeof EmailPayloadSchema>;

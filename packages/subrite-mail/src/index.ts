@@ -1,3 +1,4 @@
+'use server';
 import type {
   CommunicationChannel,
   ConsentPayload,
@@ -6,6 +7,7 @@ import type {
   Segment,
 } from './types';
 import { getConfig } from './utils';
+import { ConsentSchema, EmailPayloadSchema } from './schema';
 
 if (!fetch) {
   throw new Error('fetch is not available. Please use a polyfill');
@@ -68,13 +70,17 @@ export async function getPETokens(): Promise<PETokens> {
   return response.json();
 }
 
-export async function updateConsent(integrationId: string, consent: ConsentPayload) {
+export async function updateConsent(consentPayload: ConsentPayload) {
+  const data = ConsentSchema.parse(consentPayload);
+
   const { baseUrl, headers } = getConfig();
-  const requestUrl = `${baseUrl}/api/v1/consents/${integrationId}`;
+
+  const requestUrl = `${baseUrl}/api/v1/consents/${data.integrationId}`;
+
   const response = await fetch(requestUrl, {
     method: 'POST',
     headers,
-    body: JSON.stringify(consent),
+    body: JSON.stringify(data),
   });
 
   if (!response.ok) {
@@ -90,12 +96,16 @@ export async function updateConsent(integrationId: string, consent: ConsentPaylo
 
 // TODO: Add type for response
 export async function sendEmail(emailPayload: EmailPayload) {
+  const data = EmailPayloadSchema.parse(emailPayload);
+
   const { baseUrl, headers } = getConfig();
+
   const requestUrl = `${baseUrl}/api/v1/communications/send-email`;
+
   const response = await fetch(requestUrl, {
     method: 'POST',
     headers: headers,
-    body: JSON.stringify(emailPayload),
+    body: JSON.stringify(data),
   });
 
   if (!response.ok) {

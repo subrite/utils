@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { getConfig } from '../utils';
 
 const TEST_SUBRITE_M2M_TOKEN = 'test-token';
@@ -55,6 +55,16 @@ describe('getConfig', () => {
       process.env.SUBRITE_API_URL = 'invalid-url';
       const config = getConfig();
       expect(config.baseUrl).toBe('https://api.subrite.no');
+    });
+
+    it('should warn when SUBRITE_API_URL is not set', () => {
+      delete process.env.SUBRITE_API_URL;
+      const warnSpy = (jest.spyOn(console, 'warn') as any).mockImplementation();
+      getConfig();
+      expect(warnSpy).toBeCalledWith(
+        'SUBRITE_API_URL is not set or invalid. Defaulting to https://api.subrite.no',
+      );
+      warnSpy.mockRestore;
     });
   });
 

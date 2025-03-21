@@ -1,6 +1,6 @@
 {
   "name": "@skavl-media/subrite-mail",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Mail package for Subrite",
   "scripts": {
     "build": "tsup",
@@ -30,6 +30,9 @@
   ],
   "peerDependencies": {
     "@types/node": ">=20.0.0"
+  },
+  "dependencies": {
+    "zod": "3.24.2"
   },
   "devDependencies": {
     "@jest/globals": "29.7.0",
