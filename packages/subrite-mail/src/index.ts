@@ -1,4 +1,10 @@
-import { CommunicationChannel, EmailPayload, PETokens, Segment } from './types';
+import type {
+  CommunicationChannel,
+  ConsentPayload,
+  EmailPayload,
+  PETokens,
+  Segment,
+} from './types';
 import { getConfig } from './utils';
 
 if (!fetch) {
@@ -62,17 +68,34 @@ export async function getPETokens(): Promise<PETokens> {
   return response.json();
 }
 
+export async function updateConsent(integrationId: string, consent: ConsentPayload) {
+  const { baseUrl, headers } = getConfig();
+  const requestUrl = `${baseUrl}/api/v1/consents/${integrationId}`;
+  const response = await fetch(requestUrl, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(consent),
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to update consent', {
+      cause: {
+        status: response.status,
+        body: await response.text(),
+      },
+    });
+  }
+  return response.json();
+}
+
 // TODO: Add type for response
-export async function sendEmail(email: EmailPayload) {
+export async function sendEmail(emailPayload: EmailPayload) {
   const { baseUrl, headers } = getConfig();
   const requestUrl = `${baseUrl}/api/v1/communications/send-email`;
   const response = await fetch(requestUrl, {
     method: 'POST',
-    headers: {
-      ...headers,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(email),
+    headers: headers,
+    body: JSON.stringify(emailPayload),
   });
 
   if (!response.ok) {

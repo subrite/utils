@@ -18,6 +18,7 @@ describe('getConfig', () => {
       expect(config.m2mToken).toBe(TEST_SUBRITE_M2M_TOKEN);
       expect(config.headers).toEqual({
         Authorization: `Bearer ${config.m2mToken}`,
+        'Content-Type': 'application/json',
       });
     });
 

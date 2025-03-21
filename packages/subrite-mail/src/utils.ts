@@ -19,6 +19,7 @@ export function getConfig() {
     baseUrl,
     headers: {
       Authorization: `Bearer ${m2mToken}`,
+      'Content-Type': 'application/json',
     },
   };
   return global.subriteMailSDKConfig;

@@ -23,6 +23,11 @@ export type PETokens = {
   myPageLink: string[];
 };
 
+export type ConsentPayload = {
+  status: 'subscribed' | 'unsubscribed';
+  email: string;
+};
+
 export type EmailPayload = {
   communicationType: 'marketing' | 'information';
   name: string;
