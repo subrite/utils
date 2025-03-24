@@ -85,20 +85,13 @@ describe('exports', () => {
       status: 'subscribed',
     };
     it('should update consent', async () => {
-      const requestUrl =
-        process.env.SUBRITE_API_URL + `/api/v1/consents/${consentPayload.integrationId}`;
-      fetchMock.post(
-        requestUrl,
-        new Response(
-          JSON.stringify({
-            success: true,
-          }),
-          { status: 200 },
-        ),
-      );
+      const { integrationId, ...body } = consentPayload;
+
+      const requestUrl = process.env.SUBRITE_API_URL + `/api/v1/consents/${integrationId}`;
+      fetchMock.post(requestUrl, new Response('', { status: 201 }));
       expect(() => updateConsent(consentPayload)).not.toThrow();
       expect(fetchMock).toHavePosted(requestUrl, {
-        body: consentPayload,
+        body: body,
       });
     });
   });

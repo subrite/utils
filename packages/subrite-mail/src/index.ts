@@ -71,11 +71,11 @@ export async function getPETokens(): Promise<PETokens> {
 }
 
 export async function updateConsent(consentPayload: ConsentPayload) {
-  const data = ConsentSchema.parse(consentPayload);
+  const { integrationId, ...data } = ConsentSchema.parse(consentPayload);
 
   const { baseUrl, headers } = getConfig();
 
-  const requestUrl = `${baseUrl}/api/v1/consents/${data.integrationId}`;
+  const requestUrl = `${baseUrl}/api/v1/consents/${integrationId}`;
 
   const response = await fetch(requestUrl, {
     method: 'POST',
@@ -91,7 +91,8 @@ export async function updateConsent(consentPayload: ConsentPayload) {
       },
     });
   }
-  return response.json();
+  // This api does not return anything, so we return true
+  return true;
 }
 
 // TODO: Add type for response
