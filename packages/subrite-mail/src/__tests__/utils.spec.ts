@@ -10,6 +10,7 @@ describe('getConfig', () => {
       global.subriteMailSDKConfig = undefined;
       process.env.SUBRITE_M2M_TOKEN = TEST_SUBRITE_M2M_TOKEN;
       process.env.SUBRITE_API_URL = TEST_SUBRITE_API_URL;
+      process.env.SUBRITE_API_URL_WARNING = 'false';
     });
 
     it('should load config properly', () => {
@@ -59,6 +60,7 @@ describe('getConfig', () => {
 
     it('should warn when SUBRITE_API_URL is not set', () => {
       delete process.env.SUBRITE_API_URL;
+      delete process.env.SUBRITE_API_URL_WARNING;
       const warnSpy = (jest.spyOn(console, 'warn') as any).mockImplementation();
       getConfig();
       expect(warnSpy).toBeCalledWith(

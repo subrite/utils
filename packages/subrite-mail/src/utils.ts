@@ -10,7 +10,9 @@ export function getConfig() {
     throw new Error('SUBRITE_M2M_TOKEN is required');
   }
   if (!baseUrl || baseUrl === '' || !baseUrl.startsWith('http')) {
-    console.warn('SUBRITE_API_URL is not set or invalid. Defaulting to https://api.subrite.no');
+    if (process.env.SUBRITE_API_URL_WARNING !== 'false') {
+      console.warn('SUBRITE_API_URL is not set or invalid. Defaulting to https://api.subrite.no');
+    }
     baseUrl = 'https://api.subrite.no';
   }
 

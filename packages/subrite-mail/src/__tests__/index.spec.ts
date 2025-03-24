@@ -1,6 +1,13 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
-import { getSegments } from '..';
 import fetchMock, { manageFetchMockGlobally } from '@fetch-mock/jest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
+import { getChannels, getPETokens, getSegments, sendEmail, updateConsent } from '..';
+import type {
+  CommunicationChannel,
+  ConsentPayload,
+  EmailPayload,
+  PETokens,
+  Segment,
+} from '../types';
 
 describe('exports', () => {
   beforeAll(() => {
@@ -19,24 +26,110 @@ describe('exports', () => {
     delete process.env.SUBRITE_API_URL;
   });
 
+  describe('getChannels', () => {
+    const mockData: CommunicationChannel[] = [
+      { id: 1, senderName: 'test' },
+      { id: 2, senderName: 'test2' },
+    ];
+
+    it('should fetch channels', async () => {
+      const requestUrl =
+        process.env.SUBRITE_API_URL + '/api/v1/communication-sender/get-communication-sender/email';
+      fetchMock.get(requestUrl, new Response(JSON.stringify(mockData), { status: 200 }));
+      const channels = await getChannels();
+      expect(channels).toEqual(mockData);
+      expect(fetchMock).toHaveFetched(requestUrl);
+    });
+  });
+
   describe('getSegments', () => {
+    const mockData: Segment[] = [
+      { id: 1, name: 'test' },
+      { id: 2, name: 'test2' },
+    ];
+
     it('should fetch segments', async () => {
-      const mockData = [
-        { id: 1, name: 'test' },
-        { id: 2, name: 'test2' },
-      ];
+      const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/segments/published';
+
       fetchMock.get(
-        process.env.SUBRITE_API_URL + '/api/v1/segments/published',
+        requestUrl,
         new Response(JSON.stringify(mockData), {
           status: 200,
         }),
       );
       const segments = await getSegments();
-      expect(segments).toEqual([
-        { id: 1, name: 'test' },
-        { id: 2, name: 'test2' },
-      ]);
-      expect(fetchMock).toHaveFetched(process.env.SUBRITE_API_URL + '/api/v1/segments/published');
+      expect(segments).toEqual(mockData);
+      expect(fetchMock).toHaveFetched(requestUrl);
+    });
+  });
+
+  describe('getPETokens', () => {
+    const mockData: PETokens = {
+      memberInfo: ['test'],
+      myPageLink: ['test2'],
+    };
+    it('should fetch personalization tokens', async () => {
+      const requestUrl =
+        process.env.SUBRITE_API_URL + '/api/v1/communications/email/personalized-tokens';
+      fetchMock.get(requestUrl, new Response(JSON.stringify(mockData), { status: 200 }));
+      const tokens = await getPETokens();
+      expect(tokens).toEqual(mockData);
+      expect(fetchMock).toHaveFetched(requestUrl);
+    });
+  });
+
+  describe('updateConsent', () => {
+    const consentPayload: ConsentPayload = {
+      email: 'test@skavlmedia.no',
+      integrationId: '1',
+      status: 'subscribed',
+    };
+    it('should update consent', async () => {
+      const requestUrl =
+        process.env.SUBRITE_API_URL + `/api/v1/consents/${consentPayload.integrationId}`;
+      fetchMock.post(
+        requestUrl,
+        new Response(
+          JSON.stringify({
+            success: true,
+          }),
+          { status: 200 },
+        ),
+      );
+      expect(() => updateConsent(consentPayload)).not.toThrow();
+      expect(fetchMock).toHavePosted(requestUrl, {
+        body: consentPayload,
+      });
+    });
+  });
+
+  describe('sendEmail', () => {
+    const emailPayload: EmailPayload = {
+      communicationType: 'marketing',
+      name: 'test',
+      consentId: null,
+      senderId: 1,
+      segmentId: 1,
+      subject: 'test',
+      emailPreviewText: 'test',
+      emailContent: '<p>test</p>',
+    };
+
+    it('should send email', async () => {
+      const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/communications/send-email';
+      fetchMock.post(
+        requestUrl,
+        new Response(
+          JSON.stringify({
+            success: true,
+          }),
+          { status: 200 },
+        ),
+      );
+      expect(() => sendEmail(emailPayload)).not.toThrow();
+      expect(fetchMock).toHavePosted(requestUrl, {
+        body: emailPayload,
+      });
     });
   });
 });
