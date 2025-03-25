@@ -13,7 +13,7 @@ if (!fetch) {
   throw new Error('fetch is not available. Please use a polyfill');
 }
 
-export async function getChannels(): Promise<CommunicationChannel[]> {
+export async function getSenders(): Promise<CommunicationChannel[]> {
   const { baseUrl, headers } = getConfig();
   const requestUrl = `${baseUrl}/api/v1/communication-sender/get-communication-sender/email`;
   const response = await fetch(requestUrl, {
@@ -101,7 +101,7 @@ export async function sendEmail(emailPayload: EmailPayload) {
 
   const { baseUrl, headers } = getConfig();
 
-  const requestUrl = `${baseUrl}/api/v1/communications/send-email`;
+  const requestUrl = `${baseUrl}/api/v1/communications/email-send`;
 
   const response = await fetch(requestUrl, {
     method: 'POST',
