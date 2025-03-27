@@ -18,7 +18,7 @@ export const EmailPayloadSchema = z.object({
 });
 
 export const TestEmailPayloadSchema = EmailPayloadSchema.extend({
-  recipient: z.array(z.string().email()),
+  recipients: z.array(z.string().email()),
 });
 
 export const ScheduleEmailPayloadSchema = EmailPayloadSchema.extend({
