@@ -115,22 +115,23 @@ export async function sendEmail(emailPayload: EmailPayload) {
     body: JSON.stringify(data),
   });
 
+  const resJson = await response.json();
+
   if (!response.ok) {
+    console.error('subrite mail error:', resJson);
     throw new Error('Failed to send email', {
       cause: {
         status: response.status,
-        body: await response.text(),
+        body: resJson,
       },
     });
   }
 
-  const res = (await response.json()) as {
+  return resJson as {
     success: boolean;
     message: string;
     id: number;
   };
-
-  return res;
 }
 
 export async function scheduleEmail(scheduleEmailPayload: ScheduleEmailPayload) {
@@ -146,22 +147,23 @@ export async function scheduleEmail(scheduleEmailPayload: ScheduleEmailPayload) 
     body: JSON.stringify(data),
   });
 
+  const resJson = await response.json();
+
   if (!response.ok) {
-    throw new Error('Failed to send email', {
+    console.error('subrite mail error:', resJson);
+    throw new Error('Failed to schedule email', {
       cause: {
         status: response.status,
-        body: await response.text(),
+        body: resJson,
       },
     });
   }
 
-  const res = (await response.json()) as {
+  return resJson as {
     success: boolean;
     message: string;
     id: number;
   };
-
-  return res;
 }
 
 export async function updateEmail(id: number, scheduleEmailPayload: Partial<ScheduleEmailPayload>) {
@@ -177,22 +179,23 @@ export async function updateEmail(id: number, scheduleEmailPayload: Partial<Sche
     body: JSON.stringify(data),
   });
 
+  const resJson = await response.json();
+
   if (!response.ok) {
-    throw new Error('Failed to send email', {
+    console.error('subrite mail error:', resJson);
+    throw new Error('Failed to update email', {
       cause: {
         status: response.status,
-        body: await response.text(),
+        body: resJson,
       },
     });
   }
 
-  const res = (await response.json()) as {
+  return resJson as {
     success: boolean;
     message: string;
     id: number;
   };
-
-  return res;
 }
 
 export async function sendTestEmail(testEmailPayload: TestEmailPayload) {
@@ -208,18 +211,19 @@ export async function sendTestEmail(testEmailPayload: TestEmailPayload) {
     body: JSON.stringify(data),
   });
 
+  const resJson = await response.json();
+
   if (!response.ok) {
-    throw new Error('Failed to send email', {
+    console.error('subrite mail error:', resJson);
+    throw new Error('Failed to send test email', {
       cause: {
         status: response.status,
-        body: await response.text(),
+        body: resJson,
       },
     });
   }
-
-  const res = (await response.json()) as {
+  return resJson as {
     success: boolean;
     message: string;
   };
-  return res;
 }

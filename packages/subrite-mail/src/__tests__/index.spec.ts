@@ -190,7 +190,7 @@ describe('exports', () => {
         subject: 'test',
         emailPreviewText: 'test',
         emailContent: '<p>test</p>',
-        recipient: ['test@subrite.no'],
+        recipients: ['test@subrite.no'],
       };
 
       const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/communications/email/test';
