@@ -1,5 +1,5 @@
 import z from 'zod';
-import { ConfigSchema, ConsentSchema, EmailPayloadSchema } from './schema';
+import { ConfigSchema, ConsentSchema, EmailPayloadSchema, ScheduleEmailPayloadSchema, TestEmailPayloadSchema } from './schema';
 
 declare global {
   var subriteMailSDKConfig: Config | undefined;
@@ -25,3 +25,7 @@ export type Config = z.infer<typeof ConfigSchema>;
 export type ConsentPayload = z.infer<typeof ConsentSchema>;
 
 export type EmailPayload = z.infer<typeof EmailPayloadSchema>;
+
+export type TestEmailPayload = z.infer<typeof TestEmailPayloadSchema>;
+
+export type ScheduleEmailPayload = z.infer<typeof ScheduleEmailPayloadSchema>;

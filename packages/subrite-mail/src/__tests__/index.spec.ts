@@ -1,12 +1,22 @@
 import fetchMock, { manageFetchMockGlobally } from '@fetch-mock/jest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
-import { getSenders, getPETokens, getSegments, sendEmail, updateConsent } from '..';
+import {
+  getSenders,
+  getPETokens,
+  getSegments,
+  sendEmail,
+  updateConsent,
+  scheduleEmail,
+  sendTestEmail,
+} from '..';
 import type {
   CommunicationChannel,
   ConsentPayload,
   EmailPayload,
   PETokens,
+  ScheduleEmailPayload,
   Segment,
+  TestEmailPayload,
 } from '../types';
 
 describe('exports', () => {
@@ -72,8 +82,7 @@ describe('exports', () => {
       myPageLink: ['test2'],
     };
     it('should fetch personalization tokens', async () => {
-      const requestUrl =
-        process.env.SUBRITE_API_URL + '/api/v1/communications/email/personalized-tokens';
+      const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/communications/email/tokens';
       fetchMock.route({
         url: requestUrl,
         method: 'GET',
@@ -122,7 +131,7 @@ describe('exports', () => {
     };
 
     it('should send email', async () => {
-      const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/communications/email-send';
+      const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/communications/email/send';
       fetchMock.route({
         url: requestUrl,
         method: 'POST',
@@ -130,6 +139,68 @@ describe('exports', () => {
         response: { success: true },
       });
       expect(() => sendEmail(emailPayload)).not.toThrow();
+      expect(fetchMock).toHavePosted(requestUrl, {
+        body: emailPayload,
+        response: {
+          success: true,
+        },
+      });
+    });
+  });
+
+  describe('scheduleEmail', () => {
+    it('should schedule email', async () => {
+      const emailPayload: ScheduleEmailPayload = {
+        communicationType: 'marketing',
+        name: 'test',
+        consentId: null,
+        senderId: 1,
+        segmentId: 1,
+        subject: 'test',
+        emailPreviewText: 'test',
+        emailContent: '<p>test</p>',
+        scheduledAt: new Date().toISOString(),
+      };
+
+      const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/communications/email/schedule';
+      fetchMock.route({
+        url: requestUrl,
+        method: 'POST',
+        body: emailPayload,
+        response: { success: true },
+      });
+      expect(() => scheduleEmail(emailPayload)).not.toThrow();
+      expect(fetchMock).toHavePosted(requestUrl, {
+        body: emailPayload,
+        response: {
+          success: true,
+        },
+      });
+    });
+  });
+
+  describe('sendTestEmail', () => {
+    it('should send test email', async () => {
+      const emailPayload: TestEmailPayload = {
+        communicationType: 'marketing',
+        name: 'test',
+        consentId: null,
+        senderId: 1,
+        segmentId: 1,
+        subject: 'test',
+        emailPreviewText: 'test',
+        emailContent: '<p>test</p>',
+        recipient: ['test@subrite.no'],
+      };
+
+      const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/communications/email/test';
+      fetchMock.route({
+        url: requestUrl,
+        method: 'POST',
+        body: emailPayload,
+        response: { success: true },
+      });
+      expect(() => sendTestEmail(emailPayload)).not.toThrow();
       expect(fetchMock).toHavePosted(requestUrl, {
         body: emailPayload,
         response: {

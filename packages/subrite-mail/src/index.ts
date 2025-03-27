@@ -4,10 +4,17 @@ import type {
   ConsentPayload,
   EmailPayload,
   PETokens,
+  ScheduleEmailPayload,
   Segment,
+  TestEmailPayload,
 } from './types';
 import { getConfig } from './utils';
-import { ConsentSchema, EmailPayloadSchema } from './schema';
+import {
+  ConsentSchema,
+  EmailPayloadSchema,
+  ScheduleEmailPayloadSchema,
+  TestEmailPayloadSchema,
+} from './schema';
 
 if (!fetch) {
   throw new Error('fetch is not available. Please use a polyfill');
@@ -53,7 +60,7 @@ export async function getSegments(): Promise<Segment[]> {
 
 export async function getPETokens(): Promise<PETokens> {
   const { baseUrl, headers } = getConfig();
-  const requestUrl = `${baseUrl}/api/v1/communications/email/personalized-tokens`;
+  const requestUrl = `${baseUrl}/api/v1/communications/email/tokens`;
   const response = await fetch(requestUrl, {
     headers,
   });
@@ -95,13 +102,12 @@ export async function updateConsent(consentPayload: ConsentPayload) {
   return true;
 }
 
-// TODO: Add type for response
 export async function sendEmail(emailPayload: EmailPayload) {
   const data = EmailPayloadSchema.parse(emailPayload);
 
   const { baseUrl, headers } = getConfig();
 
-  const requestUrl = `${baseUrl}/api/v1/communications/email-send`;
+  const requestUrl = `${baseUrl}/api/v1/communications/email/send`;
 
   const response = await fetch(requestUrl, {
     method: 'POST',
@@ -118,5 +124,102 @@ export async function sendEmail(emailPayload: EmailPayload) {
     });
   }
 
-  return response.json();
+  const res = (await response.json()) as {
+    success: boolean;
+    message: string;
+    id: number;
+  };
+
+  return res;
+}
+
+export async function scheduleEmail(scheduleEmailPayload: ScheduleEmailPayload) {
+  const data = ScheduleEmailPayloadSchema.parse(scheduleEmailPayload);
+
+  const { baseUrl, headers } = getConfig();
+
+  const requestUrl = `${baseUrl}/api/v1/communications/email/schedule`;
+
+  const response = await fetch(requestUrl, {
+    method: 'POST',
+    headers: headers,
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to send email', {
+      cause: {
+        status: response.status,
+        body: await response.text(),
+      },
+    });
+  }
+
+  const res = (await response.json()) as {
+    success: boolean;
+    message: string;
+    id: number;
+  };
+
+  return res;
+}
+
+export async function updateEmail(id: number, scheduleEmailPayload: Partial<ScheduleEmailPayload>) {
+  const data = ScheduleEmailPayloadSchema.parse(scheduleEmailPayload);
+
+  const { baseUrl, headers } = getConfig();
+
+  const requestUrl = `${baseUrl}/api/v1/communications/email/edit/${id}`;
+
+  const response = await fetch(requestUrl, {
+    method: 'POST',
+    headers: headers,
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to send email', {
+      cause: {
+        status: response.status,
+        body: await response.text(),
+      },
+    });
+  }
+
+  const res = (await response.json()) as {
+    success: boolean;
+    message: string;
+    id: number;
+  };
+
+  return res;
+}
+
+export async function sendTestEmail(testEmailPayload: TestEmailPayload) {
+  const data = TestEmailPayloadSchema.parse(testEmailPayload);
+
+  const { baseUrl, headers } = getConfig();
+
+  const requestUrl = `${baseUrl}/api/v1/communications/email/test`;
+
+  const response = await fetch(requestUrl, {
+    method: 'POST',
+    headers: headers,
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to send email', {
+      cause: {
+        status: response.status,
+        body: await response.text(),
+      },
+    });
+  }
+
+  const res = (await response.json()) as {
+    success: boolean;
+    message: string;
+  };
+  return res;
 }

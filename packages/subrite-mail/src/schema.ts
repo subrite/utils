@@ -17,6 +17,14 @@ export const EmailPayloadSchema = z.object({
   emailContent: z.string(),
 });
 
+export const TestEmailPayloadSchema = EmailPayloadSchema.extend({
+  recipient: z.array(z.string().email()),
+});
+
+export const ScheduleEmailPayloadSchema = EmailPayloadSchema.extend({
+  scheduledAt: z.string().datetime(),
+});
+
 export const ConfigSchema = z.object({
   m2mToken: z.string(),
   baseUrl: z.string().optional().default('https://api.subrite.no'),
