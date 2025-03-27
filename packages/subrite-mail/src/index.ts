@@ -174,7 +174,7 @@ export async function updateEmail(id: number, scheduleEmailPayload: Partial<Sche
   const requestUrl = `${baseUrl}/api/v1/communications/email/edit/${id}`;
 
   const response = await fetch(requestUrl, {
-    method: 'POST',
+    method: 'PATCH',
     headers: headers,
     body: JSON.stringify(data),
   });
