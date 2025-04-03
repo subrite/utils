@@ -262,6 +262,11 @@ export function StoryItem({
             className={clsx(styles.videoPlayerBase, {
               [styles.videoPlayerPreview]: !isFullScreen,
             })}
+            metadata={{
+              video_id: videoPlaybackId,
+              video_title: title ?? 'Unknown',
+              // viewer_user_id: 'id', // TODO: support for user id
+            }}
             accentColor={theme.primaryColor}
             currentTime={isPaused ? 0 : undefined}
             muted={!isFullScreen ? true : (playerState?.isMuted ?? true)}
