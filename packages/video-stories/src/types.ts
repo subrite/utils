@@ -1,6 +1,8 @@
 export type ThemeType = {
   primaryColor: string;
   secondaryColor: string;
+  storyMinWidth: string;
+  storyMaxWidth: string;
 };
 
 export type VideStory = {

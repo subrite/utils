@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { WheelGesturesPlugin } from 'embla-carousel-wheel-gestures';
 import { EmblaCarouselType, EmblaOptionsType, EngineType } from 'embla-carousel';
-import { StoryProps } from '../types';
+import { StoryProps, ThemeType } from '../types';
 
 export default function useStory({
   defaultPathname = '/stories',
@@ -33,7 +33,13 @@ export default function useStory({
   }
   // --- Derived Values ---
   const isFullScreen = pathname.split('/').includes(defaultPathname.replace('/', ''));
-  const storyTheme = { primaryColor: '#44816f', secondaryColor: '#ffffff', ...theme };
+  const storyTheme: ThemeType = {
+    primaryColor: '#44816f',
+    secondaryColor: '#ffffff',
+    storyMaxWidth: '14rem',
+    storyMinWidth: '13rem',
+    ...theme,
+  };
 
   // Build a mapping from slug to slide index
   const slideIndex = useMemo(() => {
