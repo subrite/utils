@@ -2,6 +2,7 @@
 import { ReactEventHandler, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
+import mux from 'mux-embed';
 import { useInView } from 'react-intersection-observer';
 import MuxPlayer, { MuxPlayerProps, MuxPlayerRefAttributes } from '@mux/mux-player-react';
 import { GoMute } from '@react-icons/all-files/go/GoMute';
@@ -40,6 +41,14 @@ export function StoryItem({
   const navTimeout = useRef<NodeJS.Timeout | null>(null);
   const ready = useRef(false);
   const videoPlaybackId = isFullScreen ? playbackId : previewPlaybackId || playbackId;
+  const envKey = process.env.MUX_ENV_KEY ?? process.env.NEXT_PUBLIC_MUX_ENV_KEY;
+  const metaData = {
+    player_name: isHlsSupported ? 'Native Video' : 'Mux', // any arbitrary string you want to use to identify this player
+    player_init_time: Date.now(),
+    video_id: videoPlaybackId,
+    video_title: title ?? 'Unknown',
+    // viewer_user_id: 'id', // TODO: support for user id
+  };
 
   const { ref, inView } = useInView({
     threshold: 0.8,
@@ -200,6 +209,23 @@ export function StoryItem({
     return posterUrl.toString();
   }, [isFullScreen, videoPlaybackId]);
 
+  useEffect(() => {
+    if (playerRef.current && isHlsSupported) {
+      if (!envKey) {
+        console.warn('No key found for mux monitoring');
+        return;
+      }
+      mux.monitor(playerRef.current as HTMLMediaElement, {
+        debug: false,
+        data: {
+          env_key: envKey,
+          // Metadata fields
+          ...metaData,
+        },
+      });
+    }
+  }, [playerRef, videoPlaybackId, title, isHlsSupported]);
+
   return (
     <Link
       ref={ref}
@@ -262,11 +288,8 @@ export function StoryItem({
             className={clsx(styles.videoPlayerBase, {
               [styles.videoPlayerPreview]: !isFullScreen,
             })}
-            metadata={{
-              video_id: videoPlaybackId,
-              video_title: title ?? 'Unknown',
-              // viewer_user_id: 'id', // TODO: support for user id
-            }}
+            envKey={envKey}
+            metadata={metaData}
             accentColor={theme.primaryColor}
             currentTime={isPaused ? 0 : undefined}
             muted={!isFullScreen ? true : (playerState?.isMuted ?? true)}

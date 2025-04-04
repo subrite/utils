@@ -208,7 +208,7 @@ export default function useStory({
   );
 
   const checkHlsSupport = useCallback(() => {
-    if (!isClient) return false;
+    if (!isClient) return true;
     var video = document.createElement('video');
     return Boolean(
       video.canPlayType('application/vnd.apple.mpegURL') || video.canPlayType('audio/mpegurl'),
