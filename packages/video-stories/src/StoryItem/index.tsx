@@ -225,6 +225,20 @@ export function StoryItem({
     }
   }, [playerRef, videoPlaybackId, title, isHlsSupported]);
 
+  const onLinkButton: React.MouseEventHandler<HTMLButtonElement> = useCallback(
+    (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof window === 'undefined' || !linkButton || !linkButton.url) return;
+      if (linkButton.newTab) {
+        window.open(linkButton.url, '_blank');
+      } else {
+        window.location.href = linkButton.url;
+      }
+    },
+    [linkButton],
+  );
+
   return (
     <Link
       ref={ref}
@@ -305,17 +319,7 @@ export function StoryItem({
         {linkButton ? (
           <div className={styles.linkButtonContainer}>
             <button
-              onClick={(e) => {
-                console.log('linkButton', linkButton);
-                e.preventDefault();
-                e.stopPropagation();
-                if (typeof window === 'undefined' || !linkButton.url) return;
-                if (linkButton.newTab) {
-                  window.open(linkButton.url, '_blank');
-                } else {
-                  window.location.href = linkButton.url;
-                }
-              }}
+              onClick={onLinkButton}
               type="button"
               aria-label={linkButton.text}
               title={linkButton.url}
