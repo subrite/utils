@@ -7,16 +7,14 @@ import { useInView } from 'react-intersection-observer';
 import MuxPlayer, { MuxPlayerProps, MuxPlayerRefAttributes } from '@mux/mux-player-react';
 import { GoMute } from '@react-icons/all-files/go/GoMute';
 import { GoUnmute } from '@react-icons/all-files/go/GoUnmute';
+import { HiOutlineLink } from '@react-icons/all-files/hi/HiOutlineLink';
 import { useStoryPlayback } from '../hooks/useStoryPlayback';
 import styles from './storyItem.module.css';
-import { ThemeType } from '../types';
+import { ThemeType, VideStory } from '../types';
 
 type Props = {
-  title: string | null;
-  slug: string;
+  videoStory: VideStory;
   defaultPathname: string;
-  playbackId?: string;
-  previewPlaybackId?: string;
   scrollToSlug: (slug: string) => void;
   setOpeningPathname: React.Dispatch<React.SetStateAction<string | null>>;
   currentSlug: string;
@@ -26,10 +24,7 @@ type Props = {
 };
 
 export function StoryItem({
-  title,
-  playbackId,
-  previewPlaybackId,
-  slug,
+  videoStory,
   defaultPathname,
   setOpeningPathname,
   currentSlug,
@@ -40,7 +35,11 @@ export function StoryItem({
   const timeout = useRef<NodeJS.Timeout | null>(null);
   const navTimeout = useRef<NodeJS.Timeout | null>(null);
   const ready = useRef(false);
+  const { slug, title, linkButton } = videoStory;
+  const previewPlaybackId = videoStory.previewVideo?.asset?.playbackId;
+  const playbackId = videoStory.video?.asset?.playbackId;
   const videoPlaybackId = isFullScreen ? playbackId : previewPlaybackId || playbackId;
+
   const envKey = process.env.MUX_ENV_KEY ?? process.env.NEXT_PUBLIC_MUX_ENV_KEY;
   const metaData = {
     player_name: isHlsSupported ? 'Native Video' : 'Mux', // any arbitrary string you want to use to identify this player
@@ -302,6 +301,37 @@ export function StoryItem({
           <h3 className={clsx(styles.title, { [styles.titleFs]: isFullScreen })}>
             <span className={styles.titleSpan}>{title}</span>
           </h3>
+        ) : null}
+        {linkButton ? (
+          <div className={styles.linkButtonContainer}>
+            <button
+              onClick={(e) => {
+                console.log('linkButton', linkButton);
+                e.preventDefault();
+                e.stopPropagation();
+                if (typeof window === 'undefined' || !linkButton.url) return;
+                if (linkButton.newTab) {
+                  window.open(linkButton.url, '_blank');
+                } else {
+                  window.location.href = linkButton.url;
+                }
+              }}
+              type="button"
+              aria-label={linkButton.text}
+              title={linkButton.url}
+              className={clsx(styles.linkButton, {
+                [styles.linkButtonPrimary]: linkButton.color === 'primary',
+                [styles.linkButtonSecondary]: linkButton.color === 'secondary',
+                [styles.linkButtonFs]: isFullScreen,
+                [styles.linkButtonTop]: linkButton.position === 'top',
+                [styles.linkButtonBottom]: linkButton.position === 'bottom',
+                [styles.linkButtonCenter]: linkButton.position === 'center',
+              })}
+            >
+              <HiOutlineLink size={isFullScreen ? 20 : 15} />
+              <span>{linkButton.text}</span>
+            </button>
+          </div>
         ) : null}
       </div>
       <div

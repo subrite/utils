@@ -81,11 +81,8 @@ export default function Stories(props: StoryProps) {
                     })}
                   >
                     <StoryItem
-                      title={videoStory.title}
+                      videoStory={videoStory}
                       defaultPathname={defaultPathname}
-                      slug={videoStory.slug as string}
-                      playbackId={playbackId}
-                      previewPlaybackId={previewPlaybackId}
                       scrollToSlug={scrollToSlug}
                       setOpeningPathname={setOpeningPathname}
                       currentSlug={currentSlug}

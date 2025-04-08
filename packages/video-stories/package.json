@@ -1,6 +1,6 @@
 {
   "name": "@skavl-media/video-stories",
-  "version": "2.2.2",
+  "version": "3.0.0",
   "description": "Video stories",
   "scripts": {
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
@@ -40,9 +40,9 @@
     "@mux/mux-player-react": "3.3.2",
     "@react-icons/all-files": "https://github.com/react-icons/react-icons/releases/download/v5.5.0/react-icons-all-files-5.5.0.tgz",
     "clsx": "2.1.1",
-    "embla-carousel": "8.5.2",
-    "embla-carousel-react": "8.5.2",
-    "embla-carousel-wheel-gestures": "8.0.1",
+    "embla-carousel": "8.6.0",
+    "embla-carousel-react": "8.6.0",
+    "embla-carousel-wheel-gestures": "8.0.2",
     "mux-embed": "5.9.0",
     "react-intersection-observer": "9.16.0"
   },

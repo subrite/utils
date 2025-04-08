@@ -11,10 +11,21 @@ export type VideStory = {
   title: string | null;
   slug: string | null;
   previewVideo: {
-    asset: null;
+    asset: {
+      playbackId: string;
+    } | null;
   } | null;
   video: {
-    asset: null;
+    asset: {
+      playbackId: string;
+    } | null;
+  } | null;
+  linkButton?: {
+    text?: string;
+    url?: string;
+    newTab?: boolean;
+    color?: 'primary' | 'secondary';
+    position?: 'top' | 'bottom' | 'center';
   } | null;
 };
 

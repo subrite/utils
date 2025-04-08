@@ -1,8 +1,8 @@
 .muteButton {
   color: white;
-  padding: 0.75rem;
-  width: 3.75rem;
-  height: 3.75rem;
+  padding: 0.7rem;
+  width: 3.5rem;
+  height: 3.5rem;
   border-radius: 100%;
   background-color: rgba(107, 114, 128, 0.7);
   transition: background-color 0.2s ease-in-out;
@@ -22,7 +22,7 @@
   position: absolute;
   visibility: visible;
   right: 1.4rem;
-  bottom: 12rem;
+  bottom: 14.5rem;
 }
 
 .hidden {
@@ -46,6 +46,7 @@
   background-color: var(--sl-primary-color);
   text-wrap: balance;
   box-decoration-break: clone;
+  padding: 2px;
 }
 
 .videoPlayerWrapper {
@@ -160,4 +161,68 @@
   background-repeat: no-repeat;
   background-size: contain;
   background-position: center;
+}
+
+.linkButtonContainer {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+}
+
+.linkButtonTop {
+  position: absolute;
+  top: 10%;
+}
+.linkButtonBottom {
+  position: absolute;
+  bottom: 38%;
+}
+
+.linkButtonCenter {
+  position: absolute;
+  top: 45%;
+}
+
+.linkButton {
+  transition: background-color 0.2s ease-in-out;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.5rem;
+  max-width: 7rem;
+  min-width: 4rem;
+  border-radius: 0.5rem;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+.linkButton span {
+  margin: 0 0.5rem;
+}
+
+.linkButtonFs {
+  font-size: 1.2rem;
+}
+
+.linkButtonPrimary {
+  background-color: var(--sl-primary-color);
+  color: var(--sl-secondary-color);
+}
+
+.linkButtonPrimary:hover {
+  box-shadow: 0 0 1px var(--sl-primary-color);
+}
+
+.linkButtonSecondary {
+  background-color: var(--sl-secondary-color);
+  color: var(--sl-primary-color);
+}
+
+.linkButtonSecondary:hover {
+  box-shadow: 0 0 1px var(--sl-secondary-color);
 }

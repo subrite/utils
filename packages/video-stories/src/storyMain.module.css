@@ -11,10 +11,6 @@
   transition: background-color 0.2s ease-in-out;
 }
 
-.closeButton:hover {
-  background-color: var(--sl-primary-color);
-}
-
 @media (min-width: 1024px) {
   .closeButton {
     right: 2rem;
@@ -84,7 +80,6 @@
   position: absolute;
   bottom: 50%;
   left: 20px;
-  width: 100%;
 }
 
 @media (max-width: 768px) {
