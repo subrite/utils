@@ -226,6 +226,7 @@ describe('exports', () => {
       emailPreviewText: 'test',
       emailContent: '<p>test</p>',
       scheduledAt: new Date().toISOString(),
+      timeZone: 'UTC',
     };
 
     it('should schedule email', async () => {
@@ -310,6 +311,7 @@ describe('exports', () => {
       emailPreviewText: 'test',
       emailContent: '<p>test</p>',
       scheduledAt: new Date().toISOString(),
+      timeZone: 'UTC',
     };
 
     it('should update email', async () => {

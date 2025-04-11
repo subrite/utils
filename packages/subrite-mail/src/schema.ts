@@ -23,7 +23,7 @@ export const TestEmailPayloadSchema = EmailPayloadSchema.extend({
 
 export const ScheduleEmailPayloadSchema = EmailPayloadSchema.extend({
   scheduledAt: z.string().datetime(),
-  timeZone: z.string().default('UTC').optional(),
+  timeZone: z.string(),
 });
 
 export const ConfigSchema = z.object({
