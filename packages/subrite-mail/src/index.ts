@@ -1,8 +1,10 @@
 'use server';
 import type {
   CommunicationChannel,
+  Consent,
   ConsentPayload,
   EmailPayload,
+  EmailTemplate,
   PETokens,
   ScheduleEmailPayload,
   Segment,
@@ -58,6 +60,23 @@ export async function getSegments(): Promise<Segment[]> {
   return response.json();
 }
 
+export async function getTemplates(): Promise<EmailTemplate[]> {
+  const { baseUrl, headers } = getConfig();
+  const requestUrl = `${baseUrl}/api/v1/communications/email/list`;
+  const response = await fetch(requestUrl, {
+    headers,
+  });
+  if (!response.ok) {
+    throw new Error('Failed to fetch templates', {
+      cause: {
+        status: response.status,
+        body: await response.text(),
+      },
+    });
+  }
+  return response.json();
+}
+
 export async function getPETokens(): Promise<PETokens> {
   const { baseUrl, headers } = getConfig();
   const requestUrl = `${baseUrl}/api/v1/communications/email/tokens`;
@@ -67,6 +86,25 @@ export async function getPETokens(): Promise<PETokens> {
 
   if (!response.ok) {
     throw new Error('Failed to fetch personalization tokens', {
+      cause: {
+        status: response.status,
+        body: await response.text(),
+      },
+    });
+  }
+
+  return response.json();
+}
+
+export async function getConsents(): Promise<Consent[]> {
+  const { baseUrl, headers } = getConfig();
+  const requestUrl = `${baseUrl}/api/v1/consents`;
+  const response = await fetch(requestUrl, {
+    headers,
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch consents', {
       cause: {
         status: response.status,
         body: await response.text(),

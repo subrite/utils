@@ -9,11 +9,15 @@ import {
   scheduleEmail,
   sendTestEmail,
   updateEmail,
+  getConsents,
+  getTemplates,
 } from '..';
 import type {
   CommunicationChannel,
+  Consent,
   ConsentPayload,
   EmailPayload,
+  EmailTemplate,
   PETokens,
   ScheduleEmailPayload,
   Segment,
@@ -102,6 +106,35 @@ describe('exports', () => {
     });
   });
 
+  describe('getTemplates', () => {
+    const mockData: EmailTemplate[] = [
+      {
+        id: 1,
+        createdAt: '2023-01-01',
+        metaData: null,
+        name: 'test',
+        templateType: 'marketing',
+        communicationChannel: 'email',
+        locale: 'en',
+        template: '<p>test</p>',
+      },
+    ];
+
+    it('should fetch templates', async () => {
+      const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/communications/email/list';
+
+      fetchMock.route({
+        url: requestUrl,
+        method: 'GET',
+        response: mockData,
+      });
+
+      const templates = await getTemplates();
+      expect(templates).toEqual(mockData);
+      expect(fetchMock).toHaveFetched(requestUrl);
+    });
+  });
+
   describe('getPETokens', () => {
     const mockData: PETokens = {
       memberInfo: ['test'],
@@ -129,6 +162,40 @@ describe('exports', () => {
         response: { status: 500, body: 'Internal server error' },
       });
       await expect(getPETokens()).rejects.toThrowError('Failed to fetch personalization tokens');
+      expect(fetchMock).toHaveFetched(requestUrl);
+    });
+  });
+
+  describe('getConsents', () => {
+    const mockData: Consent[] = [
+      {
+        id: 1,
+        title: 'test',
+        description: 'test',
+        image: null,
+        status: true,
+        purpose: 'test',
+        frequency: 'test',
+        showOnCheckoutPage: true,
+        showOnMyPage: true,
+        createdAt: '2023-01-01',
+        integrationId: '1',
+        metaData: null,
+        newsletterProviderConfigId: null,
+        newsletterProviderConfig: null,
+      },
+    ];
+
+    it('should fetch consents', async () => {
+      const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/consents';
+
+      fetchMock.route({
+        url: requestUrl,
+        method: 'GET',
+        response: mockData,
+      });
+      const consents = await getConsents();
+      expect(consents).toEqual(mockData);
       expect(fetchMock).toHaveFetched(requestUrl);
     });
   });
