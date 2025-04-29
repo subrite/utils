@@ -12,12 +12,16 @@ export type VideStory = {
   slug: string | null;
   previewVideo: {
     asset: {
-      playbackId: string;
+      playbackId: string | null;
+      assetId: string | null;
+      filename: string | null;
     } | null;
   } | null;
   video: {
     asset: {
-      playbackId: string;
+      playbackId: string | null;
+      assetId: string | null;
+      filename: string | null;
     } | null;
   } | null;
   linkButton?: {
