@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@mux/mux-player-react':
-        specifier: 3.3.2
-        version: 3.3.2(@types/react-dom@19.0.3(@types/react@19.0.1))(@types/react@19.0.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+        specifier: 3.3.4
+        version: 3.3.4(@types/react-dom@19.0.3(@types/react@19.0.1))(@types/react@19.0.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
       '@react-icons/all-files':
         specifier: https://github.com/react-icons/react-icons/releases/download/v5.5.0/react-icons-all-files-5.5.0.tgz
         version: https://github.com/react-icons/react-icons/releases/download/v5.5.0/react-icons-all-files-5.5.0.tgz(react@19.0.0)
@@ -344,8 +344,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.25':
     resolution: {integrity: sha512-vNk6aEwybGtawWmy/PzwnGDOjCkLWSD2wqvjGGAgOAwCGWySYXfYoxt00IJkTF+8Lb57DwOb3Aa0o9CApepiYQ==}
 
-  '@mux/mux-player-react@3.3.2':
-    resolution: {integrity: sha512-sPztgGNshxtFg0Vt79W28TG0BGBgJzLQFoeTjPKtc+r8yghQxLSPfDJdgtbGDbUpDGmipEpETNX9FYGdVo2ucg==}
+  '@mux/mux-player-react@3.3.4':
+    resolution: {integrity: sha512-ntoUCfZWdJq3pZMwH8NYTd5PmtgwDVx1TeAnhfhmYssZ20BAwY/MJsLy/G6I16i3WU1pOLFlMHSScqKuSIM7jg==}
     peerDependencies:
       '@types/react': ^17.0.0 || ^17.0.0-0 || ^18 || ^18.0.0-0 || ^19 || ^19.0.0-0
       '@types/react-dom': '*'
@@ -357,14 +357,14 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@mux/mux-player@3.3.2':
-    resolution: {integrity: sha512-R+eeIhItEGeMAFfGrDFJbUQ3H14PqRPFVcjg8wm8WJUXScAJlNLyVxGwHPwpaGdDlSFYsIBZYyBsVx0mUoJ0MQ==}
+  '@mux/mux-player@3.3.4':
+    resolution: {integrity: sha512-3onv2P+NcuwrNtzOvHbovVjGwPWh+i5v5p9LYqfFXV5cRhJABYFaQXwRs07vSI3xZwhrs37ZK+FsLOorAntnlA==}
 
-  '@mux/mux-video@0.24.5':
-    resolution: {integrity: sha512-yY14oDVeELXtTvWh1R7KK0gWBjq6dDuPD2xTxcuxZL9nitXIT2Y4YhpMnP/g0oHEUcOK/bvpQQaYSjE7FIe+Tg==}
+  '@mux/mux-video@0.25.1':
+    resolution: {integrity: sha512-f0vHmY6vVJ9pZzcwfUZKPgQgCeJeh67mXjjCxXtHqfjg6WWRl9sfSFXtuyY5p7KOCV8bJpA8rXnNzY9t/AmkyA==}
 
-  '@mux/playback-core@0.28.5':
-    resolution: {integrity: sha512-URiE0H3wdJA1v2tJ9x1mGT4t6d53M1bSz8DZFy12bDvwQjDTtzuUlWK7+O1zPKEP21+Fl74kkJIc2XHo2NCWeA==}
+  '@mux/playback-core@0.28.7':
+    resolution: {integrity: sha512-8PMHaaH7aY3FFb7uiEygagwxoCrYMd9nB/vX5c/SVU8006fg9u/JX00Zko3LANCFG/MJs/P9iw1imybye3eUYg==}
 
   '@next/env@15.1.0':
     resolution: {integrity: sha512-UcCO481cROsqJuszPPXJnb7GGuLq617ve4xuAyyNG4VSSocJNtMU5Fsx+Lp6mlN8c7W58aZLc5y6D/2xNmaK+w==}
@@ -1636,10 +1636,10 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.0
 
-  '@mux/mux-player-react@3.3.2(@types/react-dom@19.0.3(@types/react@19.0.1))(@types/react@19.0.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)':
+  '@mux/mux-player-react@3.3.4(@types/react-dom@19.0.3(@types/react@19.0.1))(@types/react@19.0.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)':
     dependencies:
-      '@mux/mux-player': 3.3.2(react@19.0.0)
-      '@mux/playback-core': 0.28.5
+      '@mux/mux-player': 3.3.4(react@19.0.0)
+      '@mux/playback-core': 0.28.7
       prop-types: 15.8.1
       react: 19.0.0
       react-dom: 19.0.0(react@19.0.0)
@@ -1647,23 +1647,23 @@ snapshots:
       '@types/react': 19.0.1
       '@types/react-dom': 19.0.3(@types/react@19.0.1)
 
-  '@mux/mux-player@3.3.2(react@19.0.0)':
+  '@mux/mux-player@3.3.4(react@19.0.0)':
     dependencies:
-      '@mux/mux-video': 0.24.5
-      '@mux/playback-core': 0.28.5
+      '@mux/mux-video': 0.25.1
+      '@mux/playback-core': 0.28.7
       media-chrome: 4.9.0(react@19.0.0)
       player.style: 0.1.7(react@19.0.0)
     transitivePeerDependencies:
       - react
 
-  '@mux/mux-video@0.24.5':
+  '@mux/mux-video@0.25.1':
     dependencies:
-      '@mux/playback-core': 0.28.5
+      '@mux/playback-core': 0.28.7
       castable-video: 1.1.5
       custom-media-element: 1.4.2
       media-tracks: 0.3.3
 
-  '@mux/playback-core@0.28.5':
+  '@mux/playback-core@0.28.7':
     dependencies:
       hls.js: 1.5.19
       mux-embed: 5.9.0
