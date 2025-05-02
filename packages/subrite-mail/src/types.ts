@@ -12,8 +12,13 @@ declare global {
 }
 
 export type CommunicationChannel = {
-  senderName: string;
   id: number;
+  createdAt: string;
+  communicationChannel: 'email' | 'sms';
+  senderEmail: string;
+  senderName: string;
+  replyTo: null | string;
+  metaData: null | object;
 };
 
 export type Segment = {

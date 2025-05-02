@@ -48,8 +48,7 @@ describe('exports', () => {
     ];
 
     it('should fetch channels', async () => {
-      const requestUrl =
-        process.env.SUBRITE_API_URL + '/api/v1/communication-sender/get-communication-sender/email';
+      const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/communications/email/senders';
       fetchMock.route({
         url: requestUrl,
         method: 'GET',
@@ -61,8 +60,7 @@ describe('exports', () => {
     });
 
     it('should throw error if request fails', async () => {
-      const requestUrl =
-        process.env.SUBRITE_API_URL + '/api/v1/communication-sender/get-communication-sender/email';
+      const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/communications/email/senders';
       fetchMock.route({
         url: requestUrl,
         method: 'GET',

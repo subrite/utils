@@ -24,7 +24,7 @@ if (!fetch) {
 
 export async function getSenders(): Promise<CommunicationChannel[]> {
   const { baseUrl, headers } = getConfig();
-  const requestUrl = `${baseUrl}/api/v1/communication-sender/get-communication-sender/email`;
+  const requestUrl = `${baseUrl}/api/v1/communications/email/senders`;
   const response = await fetch(requestUrl, {
     headers,
   });
