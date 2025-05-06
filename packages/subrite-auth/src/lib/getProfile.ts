@@ -3,15 +3,18 @@ import { getSubriteAPIUrl } from './getSubriteConfig';
 import { createHash } from 'crypto';
 
 const authDebug = process.env?.AUTH_DEBUG === 'true';
+const revalidateTime = process.env?.SUBRITE_PROFILE_INFO_REVALIDATE;
 
 export async function getProfileData(accessToken: string) {
   if (!accessToken) {
     throw new Error('Access token is missing');
   }
 
+  const revalidate = revalidateTime ? Number(revalidateTime) : 60;
+
   const result = await fetch(getSubriteAPIUrl('/api/v1/members/profile/info-with-content-access'), {
     next: {
-      revalidate: 120, // keeping this short 2 minutes
+      revalidate,
       tags: [
         `profile-${createHash('sha256').update(accessToken).digest('hex')}`,
         'member-profile',
@@ -25,16 +28,18 @@ export async function getProfileData(accessToken: string) {
     },
   });
 
+  const resultJson: SubriteUser = await result.json();
+
+  if (authDebug) {
+    console.log(resultJson);
+  }
+
   if (!result.ok) {
-    console.error('Error fetching member data', result.status, await result.json());
+    console.error('Error fetching member data', result.status, resultJson);
     throw new Error('Error fetching member data');
   }
 
-  const profileResponse = (await result.json()) as SubriteUser;
-
-  return {
-    ...profileResponse,
-  };
+  return resultJson;
 }
 
 export async function getProfileDataWithRetry(

@@ -10,6 +10,7 @@ export interface SubriteUser {
   email?: string | null;
   phone?: string | null;
   userType?: string;
+  memberNumber?: string | null;
   address?: {
     line1?: string | null;
     line2?: string | null;
