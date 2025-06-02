@@ -19,6 +19,8 @@ import {
   TestEmailPayloadSchema,
 } from './schema';
 
+export * from './types';
+
 if (!fetch) {
   throw new Error('fetch is not available. Please use a polyfill');
 }
@@ -256,5 +258,3 @@ export async function sendTestEmail(testEmailPayload: TestEmailPayload): Promise
   }
   return resJson;
 }
-
-export type * from './types';
