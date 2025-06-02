@@ -1,6 +1,6 @@
 {
   "name": "@skavl-media/subrite-mail",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Mail package for Subrite",
   "scripts": {
     "build": "tsup",
