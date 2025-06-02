@@ -256,3 +256,5 @@ export async function sendTestEmail(testEmailPayload: TestEmailPayload): Promise
   }
   return resJson;
 }
+
+export type * from './types';
