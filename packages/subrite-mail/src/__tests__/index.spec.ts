@@ -43,8 +43,24 @@ describe('exports', () => {
 
   describe('getSenders', () => {
     const mockData: CommunicationChannel[] = [
-      { id: 1, senderName: 'test' },
-      { id: 2, senderName: 'test2' },
+      {
+        id: 1,
+        senderName: 'test',
+        senderEmail: 'test@test.no',
+        communicationChannel: 'email',
+        replyTo: null,
+        metaData: null,
+        createdAt: '2021-01-01',
+      },
+      {
+        id: 2,
+        senderName: 'test2',
+        senderEmail: 'test2@test.no',
+        communicationChannel: 'email',
+        replyTo: null,
+        metaData: null,
+        createdAt: '2021-01-01',
+      },
     ];
 
     it('should fetch channels', async () => {

@@ -8,6 +8,7 @@ import type {
   PETokens,
   ScheduleEmailPayload,
   Segment,
+  EmailResponse,
   TestEmailPayload,
 } from './types';
 import { getConfig } from './utils';
@@ -115,7 +116,7 @@ export async function getConsents(): Promise<Consent[]> {
   return response.json();
 }
 
-export async function updateConsent(consentPayload: ConsentPayload) {
+export async function updateConsent(consentPayload: ConsentPayload): Promise<true> {
   const { integrationId, ...data } = ConsentSchema.parse(consentPayload);
 
   const { baseUrl, headers } = getConfig();
@@ -140,7 +141,7 @@ export async function updateConsent(consentPayload: ConsentPayload) {
   return true;
 }
 
-export async function sendEmail(emailPayload: EmailPayload) {
+export async function sendEmail(emailPayload: EmailPayload): Promise<EmailResponse> {
   const data = EmailPayloadSchema.parse(emailPayload);
 
   const { baseUrl, headers } = getConfig();
@@ -153,7 +154,7 @@ export async function sendEmail(emailPayload: EmailPayload) {
     body: JSON.stringify(data),
   });
 
-  const resJson = await response.json();
+  const resJson: EmailResponse = await response.json();
 
   if (!response.ok) {
     console.error('subrite mail error:', resJson);
@@ -165,14 +166,12 @@ export async function sendEmail(emailPayload: EmailPayload) {
     });
   }
 
-  return resJson as {
-    success: boolean;
-    message: string;
-    id: number;
-  };
+  return resJson;
 }
 
-export async function scheduleEmail(scheduleEmailPayload: ScheduleEmailPayload) {
+export async function scheduleEmail(
+  scheduleEmailPayload: ScheduleEmailPayload,
+): Promise<EmailResponse> {
   const data = ScheduleEmailPayloadSchema.parse(scheduleEmailPayload);
 
   const { baseUrl, headers } = getConfig();
@@ -185,7 +184,7 @@ export async function scheduleEmail(scheduleEmailPayload: ScheduleEmailPayload) 
     body: JSON.stringify(data),
   });
 
-  const resJson = await response.json();
+  const resJson: EmailResponse = await response.json();
 
   if (!response.ok) {
     console.error('subrite mail error:', resJson);
@@ -197,14 +196,13 @@ export async function scheduleEmail(scheduleEmailPayload: ScheduleEmailPayload) 
     });
   }
 
-  return resJson as {
-    success: boolean;
-    message: string;
-    id: number;
-  };
+  return resJson;
 }
 
-export async function updateEmail(id: number, scheduleEmailPayload: Partial<ScheduleEmailPayload>) {
+export async function updateEmail(
+  id: number,
+  scheduleEmailPayload: Partial<ScheduleEmailPayload>,
+): Promise<EmailResponse> {
   const data = ScheduleEmailPayloadSchema.parse(scheduleEmailPayload);
 
   const { baseUrl, headers } = getConfig();
@@ -217,7 +215,7 @@ export async function updateEmail(id: number, scheduleEmailPayload: Partial<Sche
     body: JSON.stringify(data),
   });
 
-  const resJson = await response.json();
+  const resJson: EmailResponse = await response.json();
 
   if (!response.ok) {
     console.error('subrite mail error:', resJson);
@@ -229,14 +227,10 @@ export async function updateEmail(id: number, scheduleEmailPayload: Partial<Sche
     });
   }
 
-  return resJson as {
-    success: boolean;
-    message: string;
-    id: number;
-  };
+  return resJson;
 }
 
-export async function sendTestEmail(testEmailPayload: TestEmailPayload) {
+export async function sendTestEmail(testEmailPayload: TestEmailPayload): Promise<EmailResponse> {
   const data = TestEmailPayloadSchema.parse(testEmailPayload);
 
   const { baseUrl, headers } = getConfig();
@@ -249,7 +243,7 @@ export async function sendTestEmail(testEmailPayload: TestEmailPayload) {
     body: JSON.stringify(data),
   });
 
-  const resJson = await response.json();
+  const resJson: EmailResponse = await response.json();
 
   if (!response.ok) {
     console.error('subrite mail error:', resJson);
@@ -260,8 +254,5 @@ export async function sendTestEmail(testEmailPayload: TestEmailPayload) {
       },
     });
   }
-  return resJson as {
-    success: boolean;
-    message: string;
-  };
+  return resJson;
 }

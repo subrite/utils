@@ -68,3 +68,9 @@ export type EmailTemplate = {
   locale: 'en' | 'no';
   template: string;
 };
+
+export type EmailResponse = {
+  success: boolean;
+  message: string;
+  id: number;
+};
