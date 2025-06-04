@@ -8,9 +8,10 @@ import {
   updateConsent,
   scheduleEmail,
   sendTestEmail,
-  updateEmail,
+  sendTestEmailById,
   getConsents,
   getTemplates,
+  scheduleEmailById,
 } from '..';
 import type {
   CommunicationChannel,
@@ -380,8 +381,53 @@ describe('exports', () => {
     });
   });
 
-  describe('updateEmail', () => {
-    const mockEmailId = 1;
+  describe('sendTestEmailById', () => {
+    const emailPayload: TestEmailPayload = {
+      communicationType: 'marketing',
+      subject: 'test',
+      emailPreviewText: 'test',
+      emailContent: '<p>test</p>',
+      recipients: ['test@subrite.no'],
+      name: 'test',
+      consentId: null,
+      senderId: 1,
+      segmentId: 1,
+    };
+    const mockEmailId = '1';
+
+    it('should send test email', async () => {
+      const requestUrl =
+        process.env.SUBRITE_API_URL + `/api/v1/communications/${mockEmailId}/email/test`;
+      fetchMock.route({
+        url: requestUrl,
+        method: 'POST',
+        body: emailPayload,
+        response: { success: true },
+      });
+      expect(() => sendTestEmailById(mockEmailId, emailPayload)).not.toThrow();
+      expect(fetchMock).toHavePosted(requestUrl, {
+        body: emailPayload,
+        response: {
+          success: true,
+        },
+      });
+    });
+
+    it('should throw error if request fails', async () => {
+      const requestUrl =
+        process.env.SUBRITE_API_URL + `/api/v1/communications/${mockEmailId}/email/test`;
+      fetchMock.route({
+        url: requestUrl,
+        method: 'POST',
+        body: emailPayload,
+        response: new Response('Internal server error', { status: 500 }),
+      });
+      await expect(sendTestEmailById(mockEmailId, emailPayload)).rejects.toThrow();
+    });
+  });
+
+  describe('scheduleEmailById', () => {
+    const mockEmailId = '1';
     const scheduleEmailPayload: ScheduleEmailPayload = {
       communicationType: 'marketing',
       name: 'test',
@@ -397,15 +443,15 @@ describe('exports', () => {
 
     it('should update email', async () => {
       const requestUrl =
-        process.env.SUBRITE_API_URL + `/api/v1/communications/email/edit/${mockEmailId}`;
+        process.env.SUBRITE_API_URL + `/api/v1/communications/${mockEmailId}/email/schedule`;
       fetchMock.route({
         url: requestUrl,
-        method: 'PATCH',
+        method: 'POST',
         body: scheduleEmailPayload,
         response: { success: true },
       });
-      expect(() => updateEmail(mockEmailId, scheduleEmailPayload)).not.toThrow();
-      expect(fetchMock).toHavePatched(requestUrl, {
+      expect(() => scheduleEmailById(mockEmailId, scheduleEmailPayload)).not.toThrow();
+      expect(fetchMock).toHavePosted(requestUrl, {
         body: scheduleEmailPayload,
         response: {
           success: true,
@@ -415,14 +461,14 @@ describe('exports', () => {
 
     it('should throw error if request fails', async () => {
       const requestUrl =
-        process.env.SUBRITE_API_URL + `/api/v1/communications/email/edit/${mockEmailId}`;
+        process.env.SUBRITE_API_URL + `/api/v1/communications/${mockEmailId}/email/schedule`;
       fetchMock.route({
         url: requestUrl,
-        method: 'PATCH',
+        method: 'POST',
         body: scheduleEmailPayload,
         response: new Response('Internal server error', { status: 500 }),
       });
-      await expect(updateEmail(mockEmailId, scheduleEmailPayload)).rejects.toThrow();
+      await expect(scheduleEmailById(mockEmailId, scheduleEmailPayload)).rejects.toThrow();
     });
   });
 });

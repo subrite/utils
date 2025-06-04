@@ -201,18 +201,18 @@ export async function scheduleEmail(
   return resJson;
 }
 
-export async function updateEmail(
-  id: number,
+export async function scheduleEmailById(
+  id: string,
   scheduleEmailPayload: Partial<ScheduleEmailPayload>,
 ): Promise<EmailResponse> {
   const data = ScheduleEmailPayloadSchema.parse(scheduleEmailPayload);
 
   const { baseUrl, headers } = getConfig();
 
-  const requestUrl = `${baseUrl}/api/v1/communications/email/edit/${id}`;
+  const requestUrl = `${baseUrl}/api/v1/communications/${id}/email/schedule`;
 
   const response = await fetch(requestUrl, {
-    method: 'PATCH',
+    method: 'POST',
     headers: headers,
     body: JSON.stringify(data),
   });
@@ -238,6 +238,36 @@ export async function sendTestEmail(testEmailPayload: TestEmailPayload): Promise
   const { baseUrl, headers } = getConfig();
 
   const requestUrl = `${baseUrl}/api/v1/communications/email/test`;
+
+  const response = await fetch(requestUrl, {
+    method: 'POST',
+    headers: headers,
+    body: JSON.stringify(data),
+  });
+
+  const resJson: EmailResponse = await response.json();
+
+  if (!response.ok) {
+    console.error('subrite mail error:', resJson);
+    throw new Error('Failed to send test email', {
+      cause: {
+        status: response.status,
+        body: resJson,
+      },
+    });
+  }
+  return resJson;
+}
+
+export async function sendTestEmailById(
+  id: string,
+  testEmailPayload: TestEmailPayload,
+): Promise<EmailResponse> {
+  const data = TestEmailPayloadSchema.parse(testEmailPayload);
+
+  const { baseUrl, headers } = getConfig();
+
+  const requestUrl = `${baseUrl}/api/v1/communications/${id}/email/test`;
 
   const response = await fetch(requestUrl, {
     method: 'POST',
