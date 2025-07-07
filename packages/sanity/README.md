@@ -1,3 +1,7 @@
+# THIS PACKAGE IS DEPRECATED.
+
+# PLEASE USE next-sanity instead.
+
 # @skavl-media/sanity
 
 A lightweight Sanity.io client library for making queries and mutations in Next.js applications.
