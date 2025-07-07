@@ -50,11 +50,19 @@ SUBRITE_M2M_TOKEN=your-m2m-token-here
 SUBRITE_API_URL=https://api.subrite.no
 ```
 
+## What is Consent?
+
+Consent refers to a user's explicit permission to receive certain types of emails, such as marketing or informational messages. In compliance with privacy regulations and best practices, marketing emails will only be sent to users who have given that specific consent. The `consentId` you provide when sending a marketing email must correspond to a consent that the recipient has agreed to.
+
+You can fetch the list of available consents for your account using the `getConsents` function. When sending marketing emails, only users who have opted in to the specified consent will receive the email.
+
+For example, if you use a `consentId` for "Newsletter", only users who have agreed to receive newsletters will be included in the recipient list for that email.
+
 ## Usage Examples
 
 ### 1. Sending an Email
 
-Send a marketing or transactional email to a segment of users:
+> **Note:** When `communicationType` is `'marketing'`, a valid `consentId` is **required**. Use a consent ID from your available consents (see `getConsents`).
 
 ```ts
 import { sendEmail } from '@skavl-media/subrite-mail';
@@ -63,7 +71,7 @@ await sendEmail({
   communicationType: 'marketing', // or 'information'
   name: 'Welcome Email',
   senderId: 123, // ID of the sender (see getSenders)
-  consentId: null, // or a valid consent ID
+  consentId: 789, // REQUIRED for marketing (see getConsents)
   segmentId: 456, // ID of the recipient segment (see getSegments)
   subject: 'Welcome to Skavl!',
   emailPreviewText: 'Start your journey with us',
@@ -71,7 +79,28 @@ await sendEmail({
 });
 ```
 
+#### Example: Sending an Information Email
+
+> **Note:** For `communicationType: 'information'`, `consentId` can be `null` if not required by your use case.
+
+```ts
+import { sendEmail } from '@skavl-media/subrite-mail';
+
+await sendEmail({
+  communicationType: 'information',
+  name: 'Account Update',
+  senderId: 123, // ID of the sender (see getSenders)
+  consentId: null, // Allowed for information type
+  segmentId: 456, // ID of the recipient segment (see getSegments)
+  subject: 'Your Account Has Been Updated',
+  emailPreviewText: 'We have updated your account details',
+  emailContent: '<p>Your account information has been updated successfully.</p>',
+});
+```
+
 ### 2. Scheduling an Email
+
+> **Note:** When `communicationType` is `'marketing'`, a valid `consentId` is **required**. Use a consent ID from your available consents (see `getConsents`).
 
 Schedule an email to be sent at a specific date and time:
 
@@ -82,7 +111,7 @@ await scheduleEmail({
   communicationType: 'marketing',
   name: 'Event Reminder',
   senderId: 123,
-  consentId: null,
+  consentId: 789, // REQUIRED for marketing (see getConsents)
   segmentId: 456,
   subject: "Don't Miss Our Event!",
   emailPreviewText: 'Event starts soon',
@@ -94,6 +123,8 @@ await scheduleEmail({
 
 ### 3. Sending a Test Email
 
+> **Note:** When `communicationType` is `'marketing'`, a valid `consentId` is **required**. Use a consent ID from your available consents (see `getConsents`).
+
 Send a test email to one or more addresses to preview your content:
 
 ```ts
@@ -103,7 +134,7 @@ await sendTestEmail({
   communicationType: 'marketing',
   name: 'Test Email',
   senderId: 123,
-  consentId: null,
+  consentId: 789, // REQUIRED for marketing (see getConsents)
   segmentId: 456,
   subject: 'Test Email',
   emailPreviewText: 'This is a test',
