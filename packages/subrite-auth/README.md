@@ -21,15 +21,18 @@ A robust library for integrating authentication with Subrite and Next.js applica
 
 - [Installation](#installation)
 - [Peer Dependencies](#peer-dependencies)
+- [Quickstart](#quickstart)
 - [Usage](#usage)
   - [Environment Variables](#environment-variables)
+  - [Optional Environment Variables](#optional-environment-variables)
   - [Mandatory Configuration](#mandatory-configuration)
   - [Auth Check Page](#auth-check-page)
   - [Sign Out Callback Page](#sign-out-callback-page)
   - [Helper Hooks](#helper-hooks)
   - [Server Side Rendering](#server-side-rendering)
-- [Contributing](#contributing)
-- [License](#license)
+- [API Exports](#api-exports)
+- [Troubleshooting](#troubleshooting)
+- [Bug Reports](#bug-reports)
 
 ---
 
@@ -49,6 +52,22 @@ npm install next@^15.0.0 next-auth@4.24.11 react@^19
 
 ---
 
+## Quickstart
+
+1. Install and set env variables (see below)
+
+2. Add `app/api/auth/[...nextauth]/route.ts` using `getAuthConfig`
+
+3. Wrap `app/layout.tsx` with `SessionContextProviders` and hydrate server session via `getServerAuth`
+
+4. Create `app/auth-check/page.tsx` and `app/auth-check/signout/page.tsx`
+
+5. Use `useLoginUrl`, `useSignupUrl`, and `useLogOutUrl` to link buttons
+
+You should now be able to sign in/out and access `useAuth()` on client and `getServerAuth()` on server.
+
+---
+
 ## Usage
 
 ### Environment Variables
@@ -62,6 +81,25 @@ SUBRITE_CLIENT_SECRET="your-subrite-client-secret"
 SUBRITE_API_URL="https://api.subrite.no"
 NEXT_PUBLIC_NEXTAUTH_URL="http://localhost:3010" # Your Next.js application URL
 NEXTAUTH_SECRET="your-nextauth-secret"
+```
+
+### Optional Environment Variables
+
+```env
+# Enable verbose auth logging
+AUTH_DEBUG="false"
+
+# Control Googlebot access bypass (defaults to true if not set)
+ENABLE_GOOGLEBOT_BYPASS="true"
+
+# For profile fetch caching and token refresh behavior
+SUBRITE_PROFILE_INFO_REVALIDATE="60"
+SUBRITE_REFRESH_FAILURE_COOLDOWN_MS="30000"
+SUBRITE_REFRESH_AHEAD_MINUTES="10"
+
+# Content channels mapping used by `getChannels()` utility
+# Example: "video:1|_type:4|default:5"
+NEXT_PUBLIC_CONTENT_CHANNELS=""
 ```
 
 ### Mandatory Configuration
@@ -175,6 +213,19 @@ export default function Header() {
 }
 ```
 
+### Signup URL
+
+Use the `useSignupUrl` hook to direct users to signup flow and return to your app:
+
+```tsx
+import { useSignupUrl } from '@skavl-media/subrite-auth/hooks';
+
+export function SignupButton() {
+  const signupUrl = useSignupUrl();
+  return <a href={signupUrl}>Create account</a>;
+}
+```
+
 ### Client-Side Authentication Info
 
 Get user authentication info on the client side using the `useAuth` hook:
@@ -193,8 +244,8 @@ export default function Content() {
       <p>Has access: {hasAccess ? 'Yes' : 'No'}</p>
       <p>Is admin: {isAdmin ? 'Yes' : 'No'}</p>
       <p>Is active subscriber: {isActiveSubscriber ? 'Yes' : 'No'}</p>
-      <p>Check package: {checkPackage('packageId') ? 'Yes' : 'No'}</p>
-      <p>Check product: {checkProduct('productId') ? 'Yes' : 'No'}</p>
+      <p>Check package: {checkPackage(123) ? 'Yes' : 'No'}</p>
+      <p>Check product: {checkProduct(456) ? 'Yes' : 'No'}</p>
       <p>Session: {JSON.stringify(session)}</p>
     </div>
   );
@@ -236,13 +287,33 @@ async function ServerContent() {
       <p>Has access: {hasAccess ? 'Yes' : 'No'}</p>
       <p>Is admin: {isAdmin ? 'Yes' : 'No'}</p>
       <p>Is active subscriber: {isActiveSubscriber ? 'Yes' : 'No'}</p>
-      <p>Check package: {checkPackage('packageId') ? 'Yes' : 'No'}</p>
-      <p>Check product: {checkProduct('productId') ? 'Yes' : 'No'}</p>
+      <p>Check package: {checkPackage(123) ? 'Yes' : 'No'}</p>
+      <p>Check product: {checkProduct(456) ? 'Yes' : 'No'}</p>
       <p>Session: {JSON.stringify(session)}</p>
     </div>
   );
 }
 ```
+
+## API Exports
+
+Most used exports:
+
+- `getServerAuth()`, `getServerSession()`
+- `getAuthConfig()`
+- Hooks: `useAuth()`, `useAuthCheck()`, `useLoginUrl()`, `useSignupUrl()`, `useLogOutUrl()`, `useSignOut()`, `useCheckoutParams()`
+- Components: `SessionContextProviders`
+- Types: `SubriteUser`, `Session`, `JWT`
+
+See `src/index.ts` for the full list, including utilities like `getChannels()`.
+
+## Troubleshooting
+
+- Invalid env var / config errors: ensure all required vars in the Environment Variables section are set. Missing or empty values throw explicit errors.
+- Login redirects back to `/auth-check` repeatedly: verify `NEXT_PUBLIC_NEXTAUTH_URL` matches the actual site origin (including port) and that your NextAuth route is correctly configured.
+- Content channels parsing error: set `NEXT_PUBLIC_CONTENT_CHANNELS` using the format `key:number|key:number` (e.g., `video:1|default:5`).
+- Dev cookies over HTTP: keep `NODE_ENV=development` to allow non-secure cookies locally. In production (`NODE_ENV=production`) secure cookies are used.
+- Googlebot or Draft Mode access: by default, Googlebot bypass is enabled unless `ENABLE_GOOGLEBOT_BYPASS="false"`. Draft Mode (`next/headers` `draftMode()`) grants limited access for previews.
 
 ## Bug Reports
 
