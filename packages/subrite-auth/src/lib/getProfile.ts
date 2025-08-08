@@ -35,8 +35,9 @@ export async function getProfileData(accessToken: string) {
   }
 
   if (!result.ok) {
-    console.error('Error fetching member data', result.status, resultJson);
-    throw new Error('Error fetching member data');
+    // Don't log potentially sensitive response data
+    console.error('Error fetching member data', result.status);
+    throw new Error(`Failed to fetch member data: ${result.status}`);
   }
 
   return resultJson;

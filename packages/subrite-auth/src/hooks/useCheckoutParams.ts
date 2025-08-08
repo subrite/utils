@@ -8,7 +8,16 @@ import { usePathname, useSearchParams } from 'next/navigation';
 export function useCheckoutParams(onCheckoutUrl: string = '/auth-check') {
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  const subriteUrl = new URL(process.env.NEXT_PUBLIC_SUBRITE_URL || '');
+
+  if (!process.env.NEXT_PUBLIC_SUBRITE_URL) {
+    throw new Error('NEXT_PUBLIC_SUBRITE_URL is not configured');
+  }
+
+  if (!process.env.NEXT_PUBLIC_NEXTAUTH_URL) {
+    throw new Error('NEXT_PUBLIC_NEXTAUTH_URL is not configured');
+  }
+
+  const subriteUrl = new URL(process.env.NEXT_PUBLIC_SUBRITE_URL);
   const onCheckoutCompletedUrl = new URL(onCheckoutUrl, process.env.NEXT_PUBLIC_NEXTAUTH_URL);
   let reference = searchParams.get('reference') ?? pathname;
   if (reference === '/') {

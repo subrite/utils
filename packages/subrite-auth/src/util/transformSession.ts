@@ -84,7 +84,11 @@ export function transformSession(session: Session | null): AuthData {
    * @returns true if consentStatus === 'subscribed', false otherwise
    */
   const checkConsent = (consentId: number) => {
-    const access = user?.consents?.find((consent) => {
+    if (!user?.consents || !Array.isArray(user.consents)) {
+      return false;
+    }
+
+    const access = user.consents.find((consent) => {
       return consent?.id === consentId;
     });
 

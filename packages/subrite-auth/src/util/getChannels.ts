@@ -24,8 +24,11 @@ export function getChannels(): Channels {
     throw new Error('NEXT_PUBLIC_CONTENT_CHANNELS not set');
   }
 
-  if (contentChannels.match(/[^a-zA-Z0-9:|_]/)) {
-    throw new Error('NEXT_PUBLIC_CONTENT_CHANNELS contains invalid characters');
+  // Strict validation: Only allow specific format like "key:number|key:number"
+  if (!contentChannels.match(/^[a-zA-Z_][a-zA-Z0-9_]*:\d+(\|[a-zA-Z_][a-zA-Z0-9_]*:\d+)*$/)) {
+    throw new Error(
+      'NEXT_PUBLIC_CONTENT_CHANNELS has invalid format. Expected: "key:number|key:number"',
+    );
   }
 
   const channels: Channels = contentChannels.split('|').reduce((acc, channel) => {

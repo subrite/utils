@@ -5,6 +5,7 @@ import isGoogleBot from './isGoogleBot';
 import { createAppSession, isInApp } from '../util/apps';
 
 const authDebug = process.env?.AUTH_DEBUG === 'true';
+const googleBotBypass = process.env?.ENABLE_GOOGLEBOT_BYPASS !== 'false';
 
 async function getSession() {
   return getCookieSession(getAuthConfig());
@@ -17,7 +18,7 @@ export async function getServerSession(): Promise<Session | null> {
     const isApp = isInApp(headersMap);
     const googleBot = await isGoogleBot(headersMap);
 
-    if (googleBot) {
+    if (googleBot && googleBotBypass) {
       return {
         googlebot: true,
       } as Session;

@@ -1,6 +1,6 @@
 {
   "name": "@skavl-media/subrite-auth",
-  "version": "1.2.6",
+  "version": "1.2.7",
   "description": "Authentication package for Subrite",
   "scripts": {
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",

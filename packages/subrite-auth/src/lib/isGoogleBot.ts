@@ -6,7 +6,17 @@ export type BotResponse = {
 };
 
 export default async function isGoogleBot(headers: Headers) {
-  const ip = headers.get('x-real-ip') || headers.get('x-forwarded-for') || '';
+  // Get IP from headers - note: these can be spoofed
+  // In production, ensure your reverse proxy sets these correctly
+  const xRealIp = headers.get('x-real-ip');
+  const xForwardedFor = headers.get('x-forwarded-for');
+
+  // Use the first IP from x-forwarded-for if it exists (leftmost = original client)
+  const ip = xRealIp || (xForwardedFor ? xForwardedFor.split(',')[0].trim() : '') || '';
+
+  if (!ip) {
+    return false;
+  }
 
   const response = await fetch(
     'https://developers.google.com/static/search/apis/ipranges/googlebot.json',

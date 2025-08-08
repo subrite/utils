@@ -3,7 +3,6 @@ import Subrite from '@subrite/next-auth-provider';
 import { getProfileDataWithRetry } from './getProfile';
 import { getRefreshToken } from './getRefreshToken';
 import { getSubriteConfig } from './getSubriteConfig';
-import { compatibilityMode } from '../util/compatibilityMode';
 
 type Options = {
   extraProviders?: [];
@@ -68,37 +67,72 @@ export function getAuthConfig(options: Options = {}) {
           };
           return token;
         }
+
+        // Handle legacy token format: token.data
+        const legacy = (token as any)?.data as
+          | { accessToken: string; refreshToken: string; accessTokenExpires: number }
+          | undefined;
+        if (legacy) {
+          const migrated: any = {
+            user: {
+              accessToken: legacy.accessToken,
+              refreshToken: legacy.refreshToken,
+              accessTokenExpires: legacy.accessTokenExpires,
+            },
+          };
+          try {
+            // Attempt to refresh immediately to ensure validity
+            await getRefreshToken(migrated);
+            token.user = {
+              ...migrated.user,
+              tokenVersion: 1,
+            } as any;
+            delete (token as any).data; // clear legacy shape
+          } catch (err) {
+            console.error('Failed to refresh legacy token, clearing JWT', err);
+            delete (token as any).data;
+            delete (token as any).user;
+            delete (token as any).accessToken;
+            delete (token as any).refreshToken;
+            delete (token as any).accessTokenExpires;
+          }
+          return token;
+        }
+
+        // Refresh and persist token updates here so the JWT cookie is updated
+        if (token?.user) {
+          try {
+            await getRefreshToken(token); // mutates token.user in place
+          } catch (err) {
+            console.error('Failed to refresh token, clearing JWT to prevent retry loop', err);
+            // Clear token fields so subsequent requests don't keep retrying
+            delete (token as any).user;
+            delete (token as any).accessToken;
+            delete (token as any).refreshToken;
+            delete (token as any).accessTokenExpires;
+          }
+        }
         return token;
       },
 
       session: async ({ token, session }) => {
-        try {
-          await compatibilityMode(session, token);
-        } catch (err) {
-          console.error('Failed to migrate session', err);
-          // If we can't migrate the session, we can't use it, regarded as invalid
+        if (!token?.user) {
           return {} as Session;
         }
-        if (token?.user) {
-          try {
-            await getRefreshToken(token); // pass by mutable reference
-          } catch (err) {
-            console.error('Failed to refresh token, invalid session', err);
-            return {} as Session;
-          }
-          const member = await getProfileDataWithRetry({
-            accessToken: token.user.accessToken,
-            accessTokenExpires: token.user.accessTokenExpires,
-          });
-          session.user = {
-            ...token.user,
-            ...member,
-          };
-          // This is used to track the library version
-          // If this package makes breaking changes to the session
-          // We can increment this number and add migration logic to the compatibilityMode function
-          session.sessionVersion = 1;
-        }
+
+        const member = await getProfileDataWithRetry({
+          accessToken: token.user.accessToken,
+          accessTokenExpires: token.user.accessTokenExpires,
+        });
+        session.user = {
+          ...token.user,
+          ...member,
+        };
+        // This is used to track the library version
+        // If this package makes breaking changes to the session
+        // We can increment this number and add migration logic to the JWT callback
+        session.sessionVersion = 1;
+
         return session;
       },
 

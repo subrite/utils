@@ -11,9 +11,9 @@ export async function getRefreshToken(token: JWT) {
     throw new Error('invalid token');
   }
 
-  const almostExpiring = Date.now() - 60 * 1000 * 10;
-  if (accessTokenExpires < almostExpiring) {
-    // before expiry
+  // Refresh if the access token will expire within the next 10 minutes
+  const willExpireSoon = Date.now() + 60 * 1000 * 10;
+  if (accessTokenExpires < willExpireSoon) {
     const refreshedToken = await refreshAccessToken(
       {
         accessToken: accessToken,
