@@ -1,43 +1,85 @@
 import { SubriteUser } from '../types';
-import { getSubriteAPIUrl } from './getSubriteConfig';
+import { getApiUrl, getConfig } from './config';
 import { createHash } from 'crypto';
-
-const authDebug = process.env?.AUTH_DEBUG === 'true';
-const revalidateTime = process.env?.SUBRITE_PROFILE_INFO_REVALIDATE;
+import { isTokenExpired, validateTokenStructure } from './tokenUtils';
+import { AuthErrorHandler } from './errorHandler';
 
 export async function getProfileData(accessToken: string) {
-  if (!accessToken) {
-    throw new Error('Access token is missing');
+  if (!accessToken || typeof accessToken !== 'string' || accessToken.trim() === '') {
+    const authError = AuthErrorHandler.handle(new Error('Invalid or missing access token'), {
+      action: 'getProfileData',
+    });
+    throw authError;
   }
 
-  const revalidate = revalidateTime ? Number(revalidateTime) : 60;
+  const config = getConfig();
+  const revalidate = config.profileInfoRevalidate;
 
-  const result = await fetch(getSubriteAPIUrl('/api/v1/members/profile/info-with-content-access'), {
-    next: {
-      revalidate,
-      tags: [
-        `profile-${createHash('sha256').update(accessToken).digest('hex')}`,
-        'member-profile',
-        'subrite',
-      ],
-    },
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${accessToken}`, // Include the access token in the "Authorization" header
-      'Content-Type': 'application/json', // Set the content type as needed
-    },
-  });
-
-  const resultJson: SubriteUser = await result.json();
-
-  if (authDebug) {
-    console.log(resultJson);
+  let result: Response;
+  try {
+    result = await fetch(getApiUrl('/api/v1/members/profile/info-with-content-access'), {
+      next: {
+        revalidate: revalidate,
+        tags: [
+          `profile-${createHash('sha256').update(accessToken).digest('hex')}`,
+          'member-profile',
+          'subrite',
+        ],
+      },
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${accessToken}`, // Include the access token in the "Authorization" header
+        'Content-Type': 'application/json', // Set the content type as needed
+      },
+    });
+  } catch (err) {
+    const authError = AuthErrorHandler.handle(err, {
+      action: 'profileNetworkRequest',
+    });
+    console.error('Network error while fetching profile:', authError.message);
+    throw authError;
   }
 
   if (!result.ok) {
     // Don't log potentially sensitive response data
-    console.error('Error fetching member data', result.status);
-    throw new Error(`Failed to fetch member data: ${result.status}`);
+    console.error('Error fetching member data:', {
+      status: result.status,
+      statusText: result.statusText,
+    });
+
+    // Handle specific error codes with proper error types
+    let error: Error;
+    if (result.status === 401) {
+      error = new Error('Authentication failed: Invalid or expired token');
+    } else if (result.status === 403) {
+      error = new Error('Access denied: Insufficient permissions');
+    } else if (result.status >= 500) {
+      error = new Error('Server error: Please try again later');
+    } else {
+      error = new Error(`Failed to fetch member data: ${result.status}`);
+    }
+
+    const authError = AuthErrorHandler.handle(error, {
+      action: 'profileResponseError',
+    });
+    throw authError;
+  }
+
+  let resultJson: SubriteUser;
+  try {
+    resultJson = await result.json();
+  } catch (err) {
+    const authError = AuthErrorHandler.handle(err, {
+      action: 'profileResponseParsing',
+    });
+    console.error('Failed to parse profile response:', authError.message);
+    throw authError;
+  }
+
+  if (config.authDebug) {
+    // Redact sensitive data before logging
+    const { accessToken, refreshToken, ...safeData } = resultJson;
+    console.log('Profile data:', safeData);
   }
 
   return resultJson;
@@ -47,24 +89,53 @@ export async function getProfileDataWithRetry(
   { accessToken, accessTokenExpires }: { accessToken: string; accessTokenExpires: number },
   max = 2,
   retryDelayInSec = 1,
-) {
-  if (!accessToken || !accessTokenExpires || accessTokenExpires < Date.now()) {
+): Promise<SubriteUser | null> {
+  // Validate inputs using tokenUtils
+  const validation = validateTokenStructure({
+    accessToken,
+    refreshToken: 'dummy',
+    accessTokenExpires,
+  });
+  if (!validation.valid) {
+    console.warn('Invalid token data provided to getProfileDataWithRetry:', validation.error);
     return null;
   }
+
+  // Don't attempt if token is already expired
+  if (isTokenExpired(accessTokenExpires, 0)) {
+    console.warn('Token is already expired, skipping profile fetch');
+    return null;
+  }
+
   let retries = 0;
-  let member;
+  let lastError: Error | null = null;
+
   while (retries < max) {
     try {
-      member = await getProfileData(accessToken);
-      break;
+      const member = await getProfileData(accessToken);
+      return member;
     } catch (err) {
-      console.error(`session callback error, retrying after ${retryDelayInSec} seconds`, err);
-      await new Promise((resolve) => setTimeout(resolve, 1000 * retryDelayInSec));
+      const authError = AuthErrorHandler.handle(err, {
+        action: 'profileRetryAttempt',
+      });
+      lastError = authError;
+
+      // Don't retry on authentication errors
+      if (AuthErrorHandler.requiresUserAction(authError)) {
+        console.error('Profile fetch failed with auth error, not retrying:', authError.message);
+        return null;
+      }
+
       retries++;
+      if (retries < max) {
+        console.warn(
+          `Profile fetch attempt ${retries} failed, retrying after ${retryDelayInSec} seconds`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, 1000 * retryDelayInSec));
+      }
     }
   }
-  if (!member) {
-    return null;
-  }
-  return member;
+
+  console.error(`Failed to fetch profile after ${max} attempts:`, lastError?.message);
+  return null;
 }

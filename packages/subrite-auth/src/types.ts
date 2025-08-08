@@ -63,6 +63,31 @@ export interface SubriteUser {
   }>;
 }
 
+export type AuthErrorCode =
+  | 'INVALID_TOKEN'
+  | 'EXPIRED_TOKEN'
+  | 'REFRESH_FAILED'
+  | 'NETWORK_ERROR'
+  | 'CONFIG_ERROR'
+  | 'UNKNOWN_ERROR';
+
+export class AuthError extends Error {
+  constructor(
+    public code: AuthErrorCode,
+    message: string,
+    public statusCode?: number,
+  ) {
+    super(message);
+    this.name = 'AuthError';
+  }
+}
+
+export interface SubriteJWT {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpires: number;
+}
+
 declare module 'next-auth' {
   interface Session {
     user: SubriteUser;
@@ -79,10 +104,30 @@ declare module 'next-auth' {
 }
 
 declare module 'next-auth/jwt' {
-  interface JWT extends SubriteUser {
-    accessToken: string;
-    refreshToken: string;
-    accessTokenExpires: number;
+  interface JWT {
     user?: SubriteUser;
+    /**
+     * @internal internal state for refresh control
+     * These should be treated as immutable - create new token objects instead of mutating
+     */
+    refreshFailCount?: number;
+    /**
+     * @internal internal state for refresh control
+     * These should be treated as immutable - create new token objects instead of mutating
+     */
+    refreshFailFirstAt?: number; // ms epoch
+    /**
+     * @internal internal state for refresh control
+     * These should be treated as immutable - create new token objects instead of mutating
+     */
+    refreshCooldownUntil?: number; // ms epoch
+    /**
+     * @deprecated Use user instead
+     */
+    data?: {
+      accessToken: string;
+      refreshToken: string;
+      accessTokenExpires: number;
+    };
   }
 }
