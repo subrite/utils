@@ -3,6 +3,7 @@ import { getAuthConfig } from './getAuthConfig';
 import { headers, draftMode } from 'next/headers';
 import isGoogleBot from './isGoogleBot';
 import { createAppSession, isInApp } from '../util/apps';
+import { cache } from 'react';
 
 const authDebug = process.env?.AUTH_DEBUG === 'true';
 const googleBotBypass = process.env?.ENABLE_GOOGLEBOT_BYPASS !== 'false';
@@ -11,7 +12,7 @@ async function getSession() {
   return getCookieSession(getAuthConfig());
 }
 
-export async function getServerSession(): Promise<Session | null> {
+async function uncachedGetServerSession(): Promise<Session | null> {
   // We can get the session from the server from the cookie
   try {
     const headersMap = await headers();
@@ -49,3 +50,5 @@ export async function getServerSession(): Promise<Session | null> {
     return null;
   }
 }
+
+export const getServerSession = cache(uncachedGetServerSession);

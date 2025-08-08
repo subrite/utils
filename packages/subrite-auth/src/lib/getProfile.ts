@@ -79,7 +79,7 @@ export async function getProfileData(accessToken: string) {
   if (config.authDebug) {
     // Redact sensitive data before logging
     const { accessToken, refreshToken, ...safeData } = resultJson;
-    console.log('Profile data:', safeData);
+    console.log('Profile data:', safeData.email, safeData.fullName, safeData.id);
   }
 
   return resultJson;
