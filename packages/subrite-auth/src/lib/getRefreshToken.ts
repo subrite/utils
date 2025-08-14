@@ -8,6 +8,8 @@ import {
   canAttemptRefresh,
 } from './tokenUtils';
 import { AuthErrorHandler } from './errorHandler';
+import { AuthError } from '../types';
+import { logger } from './logger';
 
 // Types
 type TokenRefreshResult = {
@@ -28,6 +30,15 @@ export type RefreshTokenResult = {
   needsRefresh: boolean;
   error?: import('../types').AuthError;
 };
+
+// Coalesce concurrent refresh attempts per refresh token to avoid duplicate calls
+const inFlightRefreshes = new Map<string, Promise<RefreshTokenResult>>();
+const shouldCoalesce = typeof process !== 'undefined' && process.env.NODE_ENV !== 'test';
+
+function getRefreshKey(user: SubriteJWTUser): string {
+  // Prefer refresh token; fall back to access token if needed
+  return user.refreshToken || user.accessToken;
+}
 
 // Small helpers
 function isBlank(value: unknown): boolean {
@@ -105,69 +116,103 @@ export async function getRefreshToken(token: JWT): Promise<RefreshTokenResult> {
   const cfg = getSubriteOAuthConfig();
 
   try {
-    const refreshedToken = (await refreshAccessToken(
-      {
-        accessToken: user.accessToken,
-        refreshToken: user.refreshToken,
-        accessTokenExpires: user.accessTokenExpires,
-      },
-      cfg,
-    )) as TokenRefreshResult;
+    const runRefresh = async (): Promise<RefreshTokenResult> => {
+      logger.debug('running refresh');
+      const refreshedToken = (await refreshAccessToken(
+        {
+          accessToken: user.accessToken,
+          refreshToken: user.refreshToken,
+          accessTokenExpires: user.accessTokenExpires,
+        },
+        cfg,
+      )) as TokenRefreshResult;
 
-    if (!refreshedToken?.accessToken || !refreshedToken?.accessTokenExpires) {
-      throw new Error('Failed to refresh token: Invalid response from server');
-    }
-
-    // Validate the new token expiry is reasonable (not in the past, not too far in future)
-    const now = Date.now();
-    const minFutureExpiry = now + 5 * 60 * 1000; // At least 5 minutes in the future
-    const maxFutureExpiry = now + 24 * 60 * 60 * 1000; // 24 hours max (more restrictive)
-    if (
-      refreshedToken.accessTokenExpires <= minFutureExpiry ||
-      refreshedToken.accessTokenExpires > maxFutureExpiry
-    ) {
-      throw new Error(
-        `Refreshed token has invalid expiry timestamp: ${new Date(
-          refreshedToken.accessTokenExpires,
-        ).toISOString()}`,
-      );
-    }
-
-    // Handle refresh token rotation - if server provides new refresh token, use it
-    // Otherwise keep the existing one (some OAuth providers don't rotate refresh tokens)
-    const newRefreshToken = refreshedToken.refreshToken ?? user.refreshToken;
-
-    // Validate the new refresh token if it was rotated
-    if (refreshedToken.refreshToken && refreshedToken.refreshToken !== user.refreshToken) {
-      const refreshTokenValidation = validateTokenStructure({
-        ...user,
-        refreshToken: refreshedToken.refreshToken,
-      });
-      if (!refreshTokenValidation.valid) {
-        throw new Error(`Invalid rotated refresh token: ${refreshTokenValidation.error}`);
+      if (!refreshedToken?.accessToken || !refreshedToken?.accessTokenExpires) {
+        throw new Error('Failed to refresh token: Invalid response from server');
       }
-    }
 
-    // Return new user object with updated tokens
-    const updatedUser: SubriteJWTUser = {
-      ...user,
-      accessToken: refreshedToken.accessToken,
-      accessTokenExpires: refreshedToken.accessTokenExpires,
-      refreshToken: newRefreshToken as string,
+      // Validate the new token expiry is reasonable (not in the past, not too far in future)
+      const now = Date.now();
+      // Minimum 60 seconds ahead to avoid race conditions
+      const minFutureExpiry = now + 60 * 1000;
+      // Tie max to configured JWT max age plus a small buffer (5 minutes). If jwtMaxAge is missing, default to 24h.
+      const config = getConfig();
+      const jwtMaxAgeSec = Number.isFinite((config as any).jwtMaxAge)
+        ? ((config as any).jwtMaxAge as number)
+        : 24 * 60 * 60;
+      const maxFutureExpiry = now + (jwtMaxAgeSec + 5 * 60) * 1000;
+      if (
+        refreshedToken.accessTokenExpires <= minFutureExpiry ||
+        refreshedToken.accessTokenExpires > maxFutureExpiry
+      ) {
+        throw new Error(
+          `Refreshed token has invalid expiry timestamp: ${new Date(
+            refreshedToken.accessTokenExpires,
+          ).toISOString()}`,
+        );
+      }
+
+      // Handle refresh token rotation - if server provides new refresh token, use it
+      // Otherwise keep the existing one (some OAuth providers don't rotate refresh tokens)
+      const newRefreshToken = refreshedToken.refreshToken ?? user.refreshToken;
+
+      // Validate the new refresh token if it was rotated
+      if (refreshedToken.refreshToken && refreshedToken.refreshToken !== user.refreshToken) {
+        const refreshTokenValidation = validateTokenStructure({
+          ...user,
+          refreshToken: refreshedToken.refreshToken,
+        });
+        if (!refreshTokenValidation.valid) {
+          // Treat rotated token format mismatch as a configuration/provider issue, not user action
+          return {
+            needsRefresh: false,
+            refreshCooldownUntil: Date.now() + config.refreshFailureCooldownMs,
+            error: new AuthError('CONFIG_ERROR', 'Invalid rotated refresh token format'),
+          };
+        }
+      }
+
+      // Return new user object with updated tokens
+      const updatedUser: SubriteJWTUser = {
+        ...user,
+        accessToken: refreshedToken.accessToken,
+        accessTokenExpires: refreshedToken.accessTokenExpires,
+        refreshToken: newRefreshToken as string,
+      };
+
+      // Validate the complete updated user object
+      const finalValidation = validateTokenStructure(updatedUser);
+      if (!finalValidation.valid) {
+        throw new Error(`Invalid refreshed token structure: ${finalValidation.error}`);
+      }
+
+      // Return success result without explicit cooldown property (clear by omission)
+      return {
+        user: updatedUser,
+        needsRefresh: true,
+      };
     };
 
-    // Validate the complete updated user object
-    const finalValidation = validateTokenStructure(updatedUser);
-    if (!finalValidation.valid) {
-      throw new Error(`Invalid refreshed token structure: ${finalValidation.error}`);
+    if (!shouldCoalesce) {
+      return await runRefresh();
     }
 
-    // Return success result
-    return {
-      user: updatedUser,
-      needsRefresh: true,
-      refreshCooldownUntil: undefined, // Clear any existing cooldown
-    };
+    const key = getRefreshKey(user);
+    if (inFlightRefreshes.has(key)) {
+      return await inFlightRefreshes.get(key)!;
+    }
+
+    const promise = runRefresh()
+      .catch((e) => {
+        // Re-throw to propagate to outer catch for consistent handling
+        throw e;
+      })
+      .finally(() => {
+        inFlightRefreshes.delete(key);
+      });
+
+    inFlightRefreshes.set(key, promise);
+    return await promise;
   } catch (error) {
     // Use centralized error handling
     const authError = AuthErrorHandler.handle(error, {
@@ -176,6 +221,7 @@ export async function getRefreshToken(token: JWT): Promise<RefreshTokenResult> {
 
     // Return error result with cooldown
     const config = getConfig();
+    logger.error('Token refresh failed:', authError.message);
     return {
       needsRefresh: false,
       refreshCooldownUntil: Date.now() + config.refreshFailureCooldownMs,

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from './useAuth';
+import { logger } from '../lib/logger';
 
 export function useAuthCheck() {
   const router = useRouter();
@@ -25,7 +26,7 @@ export function useAuthCheck() {
           url.searchParams.set('reference', searchParams.get('reference') ?? '/');
           window.location.href = url.toString();
         } catch (error) {
-          console.error(error);
+          logger.error('AuthCheck redirect error', error as any);
         }
       } else {
         signIn('subrite', {

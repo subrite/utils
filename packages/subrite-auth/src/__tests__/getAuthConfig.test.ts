@@ -22,13 +22,22 @@ jest.mock('../lib/getRefreshToken', () => ({
   getRefreshToken: jest.fn(),
 }));
 
+jest.mock('../lib/handleLegacyMigration', () => ({
+  handleLegacyMigration: jest.fn(async (token: any) => ({ ...token, __migrated: true })),
+}));
+
 import { getProfileDataWithRetry } from '../lib/getProfile';
 import { getRefreshToken } from '../lib/getRefreshToken';
+import { handleLegacyMigration } from '../lib/handleLegacyMigration';
+import * as safeParseUrlModule from '../util/safeParseUrl';
 
 const mockGetProfileDataWithRetry = getProfileDataWithRetry as jest.MockedFunction<
   typeof getProfileDataWithRetry
 >;
 const mockGetRefreshToken = getRefreshToken as jest.MockedFunction<typeof getRefreshToken>;
+const mockHandleLegacyMigration = handleLegacyMigration as jest.MockedFunction<
+  typeof handleLegacyMigration
+>;
 
 describe('getAuthConfig', () => {
   beforeEach(() => {
@@ -226,32 +235,7 @@ describe('getAuthConfig', () => {
       );
     });
 
-    it('should reset fail count after window expires', async () => {
-      const config = getAuthConfig();
-      const mockUser = createMockSubriteUser();
-
-      // Token failed 1 time, but outside the window (6 minutes ago)
-      const token = {
-        user: mockUser,
-        refreshFailCount: 1,
-        refreshFailFirstAt: Date.now() - 6 * 60 * 1000,
-      };
-
-      const refreshResult = {
-        needsRefresh: false,
-        error: createMockAuthError('NETWORK_ERROR', 'Network failed'),
-      };
-
-      mockGetRefreshToken.mockResolvedValue(refreshResult);
-
-      const result = await config.callbacks!.jwt!({
-        token,
-      } as any);
-
-      // Should restart count at 1 (not increment to 2)
-      expect(result.refreshFailCount).toBe(1);
-      expect(result.refreshFailFirstAt).toBeGreaterThan(token.refreshFailFirstAt);
-    });
+    // Fail count window behavior is covered by jwtFailState unit tests
 
     it('should handle unexpected errors in JWT callback', async () => {
       const config = getAuthConfig();
@@ -271,63 +255,24 @@ describe('getAuthConfig', () => {
       );
     });
 
-    it('should handle legacy token migration', async () => {
+    // Legacy token migration is tested in dedicated unit tests
+    it('should route legacy token format to handleLegacyMigration', async () => {
       const config = getAuthConfig();
-
       const legacyToken = {
-        data: {
-          accessToken: 'legacy-access-token',
-          refreshToken: 'legacy-refresh-token',
-          accessTokenExpires: Date.now() + 60000,
-        },
-      };
+        data: { accessToken: 'a', refreshToken: 'r', accessTokenExpires: 1 },
+      } as any;
 
-      const refreshResult = {
-        needsRefresh: true,
-        user: {
-          accessToken: 'migrated-access-token',
-          refreshToken: 'migrated-refresh-token',
-          accessTokenExpires: Date.now() + 3600000,
-        },
-      };
+      await config.callbacks!.jwt!({ token: legacyToken } as any);
 
-      mockGetRefreshToken.mockResolvedValue(refreshResult);
-      mockGetProfileDataWithRetry.mockResolvedValue(refreshResult.user);
-
-      const result = await config.callbacks!.jwt!({
-        token: legacyToken,
-      } as any);
-
-      expect(result.data).toBeUndefined();
-      expect(result.user).toMatchObject({
-        accessToken: 'migrated-access-token',
-        tokenVersion: 1,
-      });
+      expect(mockHandleLegacyMigration).toHaveBeenCalled();
+      // Return shape is covered by handleLegacyMigration tests
     });
 
-    it('should clear legacy token on migration failure', async () => {
+    it('should return token as-is when no account, no user, no legacy data', async () => {
       const config = getAuthConfig();
-
-      const legacyToken = {
-        data: {
-          accessToken: 'legacy-access-token',
-          refreshToken: 'legacy-refresh-token',
-          accessTokenExpires: Date.now() + 60000,
-        },
-      };
-
-      mockGetRefreshToken.mockRejectedValue(new Error('Migration failed'));
-
-      const result = await config.callbacks!.jwt!({
-        token: legacyToken,
-      } as any);
-
-      expect(result.data).toBeUndefined();
-      expect(result.user).toBeUndefined();
-      expect(console.error).toHaveBeenCalledWith(
-        'Failed to migrate legacy token, clearing JWT:',
-        expect.any(String),
-      );
+      const token = {} as any;
+      const result = await config.callbacks!.jwt!({ token } as any);
+      expect(result).toBe(token);
     });
   });
 
@@ -346,14 +291,11 @@ describe('getAuthConfig', () => {
       expect(result).toEqual({});
     });
 
-    it('should fetch fresh profile data for valid tokens', async () => {
+    it('should use token user data directly (profile fetching handled by JWT callback)', async () => {
       const config = getAuthConfig();
       const mockUser = createMockSubriteUser({
         accessTokenExpires: Date.now() + 60000, // Valid for 1 minute
       });
-
-      const updatedProfile = { ...mockUser, email: 'updated@example.com' };
-      mockGetProfileDataWithRetry.mockResolvedValue(updatedProfile);
 
       const result = await config.callbacks!.session!({
         token: { user: mockUser },
@@ -364,12 +306,14 @@ describe('getAuthConfig', () => {
       } as any);
 
       expect(result).toMatchObject({
-        user: updatedProfile,
+        user: mockUser,
         sessionVersion: 1,
       });
+      // Session callback should not fetch profile - that's handled in JWT callback
+      expect(mockGetProfileDataWithRetry).not.toHaveBeenCalled();
     });
 
-    it('should use cached data for expired tokens', async () => {
+    it('should pass through user data regardless of token expiry', async () => {
       const config = getAuthConfig();
       const mockUser = createMockSubriteUser({
         accessTokenExpires: Date.now() - 1000, // Expired
@@ -385,29 +329,6 @@ describe('getAuthConfig', () => {
 
       expect(result.user).toEqual(mockUser);
       expect(mockGetProfileDataWithRetry).not.toHaveBeenCalled();
-    });
-
-    it('should handle profile fetch failure gracefully', async () => {
-      const config = getAuthConfig();
-      const mockUser = createMockSubriteUser({
-        accessTokenExpires: Date.now() + 60000,
-      });
-
-      mockGetProfileDataWithRetry.mockRejectedValue(new Error('Profile fetch failed'));
-
-      const result = await config.callbacks!.session!({
-        token: { user: mockUser },
-        session: {} as any,
-        user: createMockAdapterUser(),
-        newSession: {} as any,
-        trigger: 'update',
-      } as any);
-
-      expect(result.user).toEqual(mockUser);
-      expect(console.error).toHaveBeenCalledWith(
-        'Failed to fetch profile in session callback:',
-        expect.any(String),
-      );
     });
   });
 
@@ -472,6 +393,23 @@ describe('getAuthConfig', () => {
           message: expect.any(String),
         }),
       );
+    });
+
+    it('should log parsing errors when URL parser throws', async () => {
+      const config = getAuthConfig();
+      const spy = jest.spyOn(safeParseUrlModule, 'safeParseUrl').mockImplementation(() => {
+        throw new Error('boom');
+      });
+
+      const result = await config.callbacks!.redirect!({
+        url: 'https://external.site/path',
+        baseUrl: 'https://app.example.com',
+      });
+
+      expect(result).toBe('https://app.example.com');
+      expect(console.error).toHaveBeenCalledWith('Error parsing redirect URL:', expect.any(String));
+
+      spy.mockRestore();
     });
 
     it('should handle malformed Subrite URL in config', async () => {

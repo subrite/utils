@@ -18,22 +18,19 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.mts",
-      "default": [
-        "./dist/index.mjs"
-      ]
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
     },
     "./hooks": {
-      "types": "./dist/hooks/index.d.mts",
-      "default": [
-        "./dist/hooks/index.mjs"
-      ]
+      "types": "./dist/hooks/index.d.ts",
+      "import": "./dist/hooks/index.mjs",
+      "require": "./dist/hooks/index.js"
     },
     "./components": {
-      "types": "./dist/components/index.d.mts",
-      "default": [
-        "./dist/components/index.mjs"
-      ]
+      "types": "./dist/components/index.d.ts",
+      "import": "./dist/components/index.mjs",
+      "require": "./dist/components/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -43,17 +40,17 @@
     "package.json"
   ],
   "peerDependencies": {
-    "@types/react": "19.x",
-    "@types/node": ">=22.0.0",
     "next": "15.x",
     "next-auth": "4.24.x",
     "react": "19.x"
   },
   "dependencies": {
     "@subrite/next-auth-provider": "0.2.1",
-    "range_check": "3.2.0"
+    "range_check": "4.1.0"
   },
   "devDependencies": {
+    "@types/react": "19.x",
+    "@types/node": ">=22.0.0",
     "@jest/globals": "^29.7.0",
     "@types/jest": "^29.5.12",
     "jest": "^29.7.0",

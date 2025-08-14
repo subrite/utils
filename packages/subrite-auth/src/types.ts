@@ -61,6 +61,7 @@ export interface SubriteUser {
     frequency: string;
     purpose: string;
   }>;
+  profileLastUpdated?: number;
 }
 
 export type AuthErrorCode =

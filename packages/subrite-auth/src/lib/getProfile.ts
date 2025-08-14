@@ -3,6 +3,7 @@ import { getApiUrl, getConfig } from './config';
 import { createHash } from 'crypto';
 import { isTokenExpired, validateTokenStructure } from './tokenUtils';
 import { AuthErrorHandler } from './errorHandler';
+import { logger } from './logger';
 
 export async function getProfileData(accessToken: string) {
   if (!accessToken || typeof accessToken !== 'string' || accessToken.trim() === '') {
@@ -36,13 +37,13 @@ export async function getProfileData(accessToken: string) {
     const authError = AuthErrorHandler.handle(err, {
       action: 'profileNetworkRequest',
     });
-    console.error('Network error while fetching profile:', authError.message);
+    logger.error('Network error while fetching profile:', authError.message);
     throw authError;
   }
 
   if (!result.ok) {
     // Don't log potentially sensitive response data
-    console.error('Error fetching member data:', {
+    logger.error('Error fetching member data:', {
       status: result.status,
       statusText: result.statusText,
     });
@@ -72,24 +73,43 @@ export async function getProfileData(accessToken: string) {
     const authError = AuthErrorHandler.handle(err, {
       action: 'profileResponseParsing',
     });
-    console.error('Failed to parse profile response:', authError.message);
+    logger.error('Failed to parse profile response:', authError.message);
     throw authError;
+  }
+
+  // Handle edge cases where API doesn't return a valid user object
+  if (!resultJson || typeof resultJson !== 'object') {
+    return resultJson;
   }
 
   if (config.authDebug) {
     // Redact sensitive data before logging
-    const { accessToken, refreshToken, ...safeData } = resultJson;
-    console.log('Profile data:', safeData.email, safeData.fullName, safeData.id);
+    logger.debug('Profile data:', {
+      fullName: resultJson.fullName,
+      email: resultJson.email,
+      nickName: resultJson.nickName,
+      id: resultJson.id,
+    });
   }
 
-  return resultJson;
+  return {
+    ...resultJson,
+    profileLastUpdated: Date.now(),
+  };
 }
+
+// Module-scoped cache to avoid global namespace pollution
+const inFlightProfileRequests = new Map<string, Promise<SubriteUser | null>>();
 
 export async function getProfileDataWithRetry(
   { accessToken, accessTokenExpires }: { accessToken: string; accessTokenExpires: number },
   max = 2,
   retryDelayInSec = 1,
 ): Promise<SubriteUser | null> {
+  // Coalesce concurrent profile fetches by access token within this process
+  // Avoids duplicate calls when multiple components/pages request session simultaneously
+  const inFlightKey = createHash('sha256').update(accessToken).digest('hex');
+
   // Validate inputs using tokenUtils
   const validation = validateTokenStructure({
     accessToken,
@@ -97,13 +117,13 @@ export async function getProfileDataWithRetry(
     accessTokenExpires,
   });
   if (!validation.valid) {
-    console.warn('Invalid token data provided to getProfileDataWithRetry:', validation.error);
+    logger.warn('Invalid token data provided to getProfileDataWithRetry:', validation.error);
     return null;
   }
 
   // Don't attempt if token is already expired
   if (isTokenExpired(accessTokenExpires, 0)) {
-    console.warn('Token is already expired, skipping profile fetch');
+    logger.warn('Token is already expired, skipping profile fetch');
     return null;
   }
 
@@ -112,9 +132,16 @@ export async function getProfileDataWithRetry(
 
   while (retries < max) {
     try {
-      const member = await getProfileData(accessToken);
+      if (inFlightProfileRequests.has(inFlightKey)) {
+        return await inFlightProfileRequests.get(inFlightKey)!;
+      }
+      const promise = getProfileData(accessToken);
+      inFlightProfileRequests.set(inFlightKey, promise);
+      const member = await promise;
+      inFlightProfileRequests.delete(inFlightKey);
       return member;
     } catch (err) {
+      inFlightProfileRequests.delete(inFlightKey);
       const authError = AuthErrorHandler.handle(err, {
         action: 'profileRetryAttempt',
       });
@@ -122,13 +149,13 @@ export async function getProfileDataWithRetry(
 
       // Don't retry on authentication errors
       if (AuthErrorHandler.requiresUserAction(authError)) {
-        console.error('Profile fetch failed with auth error, not retrying:', authError.message);
+        logger.error('Profile fetch failed with auth error, not retrying:', authError.message);
         return null;
       }
 
       retries++;
       if (retries < max) {
-        console.warn(
+        logger.warn(
           `Profile fetch attempt ${retries} failed, retrying after ${retryDelayInSec} seconds`,
         );
         await new Promise((resolve) => setTimeout(resolve, 1000 * retryDelayInSec));
@@ -136,6 +163,6 @@ export async function getProfileDataWithRetry(
     }
   }
 
-  console.error(`Failed to fetch profile after ${max} attempts:`, lastError?.message);
+  logger.error(`Failed to fetch profile after ${max} attempts:`, lastError?.message);
   return null;
 }

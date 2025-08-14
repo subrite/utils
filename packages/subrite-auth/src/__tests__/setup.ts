@@ -6,6 +6,7 @@
 // Mock console methods to avoid noise in tests
 const originalConsoleError = console.error;
 const originalConsoleWarn = console.warn;
+const originalConsoleInfo = console.info;
 const originalConsoleLog = console.log;
 const originalConsoleDebug = console.debug;
 
@@ -13,6 +14,7 @@ beforeEach(() => {
   // Mock console methods to capture them in tests
   console.error = jest.fn();
   console.warn = jest.fn();
+  console.info = jest.fn();
   console.log = jest.fn();
   console.debug = jest.fn();
 
@@ -39,6 +41,7 @@ afterEach(() => {
   // Restore original console methods
   console.error = originalConsoleError;
   console.warn = originalConsoleWarn;
+  console.info = originalConsoleInfo;
   console.log = originalConsoleLog;
   console.debug = originalConsoleDebug;
 
@@ -75,6 +78,7 @@ afterEach(() => {
   nickName: 'TestUser',
   fullName: 'Test User',
   tokenVersion: 1,
+  profileLastUpdated: Date.now(),
   ...overrides,
 });
 

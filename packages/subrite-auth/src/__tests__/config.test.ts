@@ -25,13 +25,13 @@ describe('Config Utility', () => {
         subriteClientSecret: 'test-client-secret',
         subriteUrl: 'https://test.subrite.com',
         subriteApiUrl: 'https://api.test.subrite.com',
-        sessionUpdateAge: 21600, // 6 hours default
-        sessionMaxAge: 2592000, // 30 days default
-        jwtMaxAge: 86400, // 24 hours default
-        refreshFailThreshold: 3,
-        refreshFailWindowMs: 300000, // 5 minutes default
-        refreshFailureCooldownMs: 30000, // 30 seconds default
-        refreshAheadMinutes: 10,
+        sessionUpdateAge: 7200, // 2 hours default (updated)
+        sessionMaxAge: 604800, // 7 days default (updated)
+        jwtMaxAge: 86400, // 24 hours default (updated)
+        refreshFailThreshold: 2,
+        refreshFailWindowMs: 300000, // 5 minutes default (updated)
+        refreshFailureCooldownMs: 15000, // 15 seconds default (updated)
+        refreshAheadMinutes: 15, // 15 minutes default (updated)
         profileInfoRevalidate: 60,
         authDebug: false,
         authLogErrors: true,
@@ -88,9 +88,9 @@ describe('Config Utility', () => {
 
       const config = getConfig();
 
-      expect(config.sessionUpdateAge).toBe(21600); // Default
-      expect(config.refreshFailThreshold).toBe(3); // Default
-      expect(config.refreshAheadMinutes).toBe(10); // Default
+      expect(config.sessionUpdateAge).toBe(7200); // Default (updated)
+      expect(config.refreshFailThreshold).toBe(2); // Default
+      expect(config.refreshAheadMinutes).toBe(15); // Default (updated)
       expect(console.warn).toHaveBeenCalledWith(
         expect.stringContaining('AUTH_SESSION_UPDATE_AGE value 30 is below minimum 60'),
       );
@@ -135,6 +135,10 @@ describe('Config Utility', () => {
       process.env.AUTH_LOG_LEVEL = 'debug';
       clearConfigCache();
       expect(getConfig().authLogLevel).toBe('debug');
+
+      process.env.AUTH_LOG_LEVEL = 'info';
+      clearConfigCache();
+      expect(getConfig().authLogLevel).toBe('info');
 
       process.env.AUTH_LOG_LEVEL = 'warn';
       clearConfigCache();
@@ -277,7 +281,7 @@ describe('Config Utility', () => {
       process.env.AUTH_SESSION_UPDATE_AGE = 'invalid';
 
       const config = getConfig();
-      expect(config.sessionUpdateAge).toBe(21600); // Default value
+      expect(config.sessionUpdateAge).toBe(7200); // Default value (updated)
       expect(console.warn).toHaveBeenCalledWith(
         expect.stringContaining('Invalid number for AUTH_SESSION_UPDATE_AGE'),
       );
@@ -294,7 +298,7 @@ describe('Config Utility', () => {
       expect(typeof config.subriteClientId).toBe('string');
       expect(typeof config.sessionUpdateAge).toBe('number');
       expect(typeof config.authDebug).toBe('boolean');
-      expect(['error', 'warn', 'debug']).toContain(config.authLogLevel);
+      expect(['error', 'warn', 'info', 'debug']).toContain(config.authLogLevel);
     });
   });
 });

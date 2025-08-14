@@ -16,9 +16,6 @@ export interface AuthData {
   checkConsent: (consentId: number) => boolean;
 }
 
-//  disable unrestricted admin access if needed with env variable, useful for testing and security
-const adminDisabled = process?.env?.NEXT_PUBLIC_SUBRITE_ADMIN_DISABLED === 'true';
-
 export function transformSession(session: Session | null): AuthData {
   if (!session) {
     return {
@@ -73,6 +70,8 @@ export function transformSession(session: Session | null): AuthData {
   const data = session;
   const isLoggedIn = !!data?.user;
   const user = data?.user;
+  // Read adminDisabled dynamically to respect runtime env changes (e.g., in tests)
+  const adminDisabled = process?.env?.NEXT_PUBLIC_SUBRITE_ADMIN_DISABLED === 'true';
   const isAdmin = adminDisabled ? false : (user?.userType?.includes('admin') ?? false); // if admin disabled, isAdmin is always false
   const isActiveSubscriber = user?.subscriptions?.some((sub) => sub.status === 'active') || false;
   const hasAccess = Boolean(isAdmin || isActiveSubscriber);

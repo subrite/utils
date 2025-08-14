@@ -53,8 +53,9 @@ export function validateTokenStructure(token: Partial<SubriteUser>): {
     return { valid: false, error: 'Invalid or missing refresh token' };
   }
 
-  // Validate refresh token format - should be a valid JWT or at least contain proper characters
-  const refreshTokenPattern = /^[A-Za-z0-9\-_]+(\.[A-Za-z0-9\-_]+)*$/;
+  // Validate refresh token format - allow opaque tokens (base64/base64url and common URL-safe chars)
+  // Accepts letters, digits, dot, underscore, tilde, plus, slash, equals, and hyphen
+  const refreshTokenPattern = /^[A-Za-z0-9._~+\/=\-]+$/;
   if (!refreshTokenPattern.test(token.refreshToken)) {
     return { valid: false, error: 'Refresh token has invalid format' };
   }
@@ -70,13 +71,15 @@ export function validateTokenStructure(token: Partial<SubriteUser>): {
 
   // Check if expiry is a reasonable timestamp (not too far in past or future)
   const now = Date.now();
-  const oneYearMs = 365 * 24 * 60 * 60 * 1000;
-  // Allow up to 1.5 years in the future to be more flexible, but flag 2+ years as unrealistic
-  if (
-    token.accessTokenExpires < now - oneYearMs ||
-    token.accessTokenExpires > now + 1.5 * oneYearMs
-  ) {
-    return { valid: false, error: 'Token expiry timestamp is unrealistic' };
+  const oneDayMs = 24 * 60 * 60 * 1000;
+  const oneWeekMs = 7 * oneDayMs;
+  // Subrite typically issues 4-hour tokens, but allow reasonable range
+  // Allow up to 1 week in the future for flexibility, but flag clearly unrealistic times
+  if (token.accessTokenExpires < now - oneDayMs || token.accessTokenExpires > now + oneWeekMs) {
+    return {
+      valid: false,
+      error: 'Token expiry timestamp is unrealistic (expected 4-hour Subrite tokens)',
+    };
   }
 
   return { valid: true };
@@ -142,4 +145,45 @@ export function canAttemptRefresh(cooldownUntil?: number): boolean {
     return true;
   }
   return Date.now() >= cooldownUntil;
+}
+
+/**
+ * Check if token should be refreshed proactively based on remaining lifetime
+ * For short-lived tokens, we want to refresh earlier to avoid interruptions
+ * @param expiresAt - Token expiration timestamp in milliseconds
+ * @param bufferMinutes - Minutes before expiry to trigger refresh (default: 5)
+ * @returns true if token should be refreshed soon
+ */
+export function shouldRefreshToken(expiresAt: number, bufferMinutes = 5): boolean {
+  // For tokens with 1 hour lifetime, refresh when 5 minutes remain
+  // This gives plenty of time for the refresh operation to complete
+  return isTokenExpired(expiresAt, bufferMinutes);
+}
+
+/**
+ * Get recommended refresh buffer time based on token lifetime
+ * Optimized for Subrite's 4-hour token lifetime
+ * @param tokenLifetimeMs - Token lifetime in milliseconds
+ * @returns Recommended buffer time in minutes
+ */
+export function getRecommendedRefreshBuffer(tokenLifetimeMs: number): number {
+  const lifetimeMinutes = tokenLifetimeMs / (60 * 1000);
+
+  // For very short tokens (< 30 min), use 25% of lifetime as buffer
+  if (lifetimeMinutes < 30) {
+    return Math.max(1, Math.floor(lifetimeMinutes * 0.25));
+  }
+
+  // For 1-2 hour tokens, use 10 minutes
+  if (lifetimeMinutes <= 120) {
+    return 10;
+  }
+
+  // For 4-hour tokens (Subrite default), use 15 minutes
+  if (lifetimeMinutes <= 300) {
+    return 15;
+  }
+
+  // For longer tokens, use 10% of lifetime, max 30 minutes
+  return Math.min(30, Math.floor(lifetimeMinutes * 0.1));
 }

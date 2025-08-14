@@ -2,14 +2,20 @@ import { getServerSession as getCookieSession, Session } from 'next-auth';
 import { getAuthConfig } from './getAuthConfig';
 import { headers, draftMode } from 'next/headers';
 import isGoogleBot from './isGoogleBot';
+import { logger } from './logger';
 import { createAppSession, isInApp } from '../util/apps';
 import { cache } from 'react';
+import { AuthErrorHandler } from './errorHandler';
 
 const authDebug = process.env?.AUTH_DEBUG === 'true';
 const googleBotBypass = process.env?.ENABLE_GOOGLEBOT_BYPASS !== 'false';
 
 async function getSession() {
-  return getCookieSession(getAuthConfig());
+  try {
+    return getCookieSession(getAuthConfig());
+  } catch (e) {
+    return null;
+  }
 }
 
 async function uncachedGetServerSession(): Promise<Session | null> {
@@ -30,10 +36,9 @@ async function uncachedGetServerSession(): Promise<Session | null> {
         const appSession = await createAppSession(headersMap);
         return appSession;
       } catch (e) {
-        if (authDebug) console.log('app session creation failed', e);
-        // Fallback to cookie session
-        const session = await getSession();
-        return session;
+        if (authDebug) logger.debug('app session creation failed', e);
+        // Do not fall back to cookie session for in-app requests
+        return null;
       }
     }
 
@@ -46,7 +51,7 @@ async function uncachedGetServerSession(): Promise<Session | null> {
     session.draftMode = isEnabled;
     return session;
   } catch (e) {
-    if (authDebug) console.log('Error while getting session', e);
+    if (authDebug) logger.debug('Error while getting session', e);
     return null;
   }
 }

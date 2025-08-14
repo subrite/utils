@@ -1,6 +1,7 @@
 'use server';
 import { Session } from 'next-auth';
 import { getProfileData } from '../lib/getProfile';
+import { logger } from '../lib/logger';
 
 function getAppAccessToken(headersMap: Headers) {
   const auth = headersMap.get('authorization');
@@ -17,7 +18,7 @@ export function isInApp(headersMap: Headers) {
       return false;
     }
   } catch (error) {
-    console.error('Failed to check if in app', error);
+    logger.error('Failed to check if in app', error);
     return false;
   }
 }

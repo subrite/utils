@@ -24,23 +24,28 @@ export class AuthErrorHandler {
     if (error instanceof Error) {
       const message = error.message.toLowerCase();
 
-      if (
-        message.includes('token') &&
-        (message.includes('invalid') || message.includes('malformed'))
-      ) {
-        // For validation errors, preserve the original message for debugging
+      // Handle specific JWT errors first
+      if (message.includes('jwt')) {
+        // Handle JWT expiration errors - covers multiple patterns
+        if (
+          message.includes('exp') &&
+          (message.includes('claim') || message.includes('timestamp'))
+        ) {
+          return new AuthError('EXPIRED_TOKEN', 'Your session has expired. Please sign in again.');
+        }
+
+        if (message.includes('jwt_session_error')) {
+          return new AuthError('INVALID_TOKEN', 'Your session is invalid. Please sign in again.');
+        }
+      }
+
+      // Prioritize refresh-token specific messages first for clearer UX
+      if (message.includes('refresh')) {
+        // Handle specific refresh token errors
+        // Preserve original validation wording when structure/format is explicitly mentioned
         if (message.includes('format') || message.includes('structure')) {
           return new AuthError('INVALID_TOKEN', error.message);
         }
-        return new AuthError('INVALID_TOKEN', 'Your session is invalid. Please sign in again.');
-      }
-
-      if (message.includes('expired') || message.includes('expiry')) {
-        return new AuthError('EXPIRED_TOKEN', 'Your session has expired. Please sign in again.');
-      }
-
-      if (message.includes('refresh')) {
-        // Handle specific refresh token errors
         if (message.includes('invalid') || message.includes('malformed')) {
           return new AuthError(
             'INVALID_TOKEN',
@@ -60,6 +65,21 @@ export class AuthErrorHandler {
           'REFRESH_FAILED',
           'Failed to refresh your session. Please sign in again.',
         );
+      }
+
+      if (
+        message.includes('token') &&
+        (message.includes('invalid') || message.includes('malformed'))
+      ) {
+        // For validation errors, preserve the original message for debugging
+        if (message.includes('format') || message.includes('structure')) {
+          return new AuthError('INVALID_TOKEN', error.message);
+        }
+        return new AuthError('INVALID_TOKEN', 'Your session is invalid. Please sign in again.');
+      }
+
+      if (message.includes('expired') || message.includes('expiry')) {
+        return new AuthError('EXPIRED_TOKEN', 'Your session has expired. Please sign in again.');
       }
 
       if (

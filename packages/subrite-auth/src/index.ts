@@ -12,6 +12,7 @@ export {
   canAttemptRefresh,
 } from './lib/tokenUtils';
 export { AuthErrorHandler } from './lib/errorHandler';
+export { logger } from './lib/logger';
 export {
   getConfig,
   getSubriteOAuthConfig,

@@ -5,7 +5,10 @@ import { usePathname, useSearchParams } from 'next/navigation';
  * @returns URL string for the Subrite checkout page for the specified product
  */
 
-export function useCheckoutParams(onCheckoutUrl: string = '/auth-check') {
+export function useCheckoutParams(
+  onCheckoutUrl: string = '/auth-check',
+  fallbackReference?: string,
+) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
 
@@ -21,7 +24,8 @@ export function useCheckoutParams(onCheckoutUrl: string = '/auth-check') {
   const onCheckoutCompletedUrl = new URL(onCheckoutUrl, process.env.NEXT_PUBLIC_NEXTAUTH_URL);
   let reference = searchParams.get('reference') ?? pathname;
   if (reference === '/') {
-    reference = '/hjem';
+    const envFallback = process.env.NEXT_PUBLIC_CHECKOUT_REFERENCE_FALLBACK;
+    reference = (fallbackReference ?? envFallback ?? '/hjem') as string;
   }
   subriteUrl.searchParams.append('reference', reference);
   onCheckoutCompletedUrl.searchParams.append('reference', reference);

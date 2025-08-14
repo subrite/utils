@@ -11,12 +11,6 @@ importers:
       '@subrite/next-auth-provider':
         specifier: 0.2.1
         version: 0.2.1(next-auth@4.24.11(next@15.1.0(@babel/core@7.28.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0))(react-dom@19.0.0(react@19.0.0))(react@19.0.0))
-      '@types/node':
-        specifier: '>=22.0.0'
-        version: 22.10.2
-      '@types/react':
-        specifier: 19.x
-        version: 19.0.1
       next:
         specifier: 15.x
         version: 15.1.0(@babel/core@7.28.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
@@ -24,8 +18,8 @@ importers:
         specifier: 4.24.x
         version: 4.24.11(next@15.1.0(@babel/core@7.28.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0))(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
       range_check:
-        specifier: 3.2.0
-        version: 3.2.0
+        specifier: 4.1.0
+        version: 4.1.0
       react:
         specifier: 19.x
         version: 19.0.0
@@ -36,6 +30,12 @@ importers:
       '@types/jest':
         specifier: ^29.5.12
         version: 29.5.14
+      '@types/node':
+        specifier: '>=22.0.0'
+        version: 22.10.2
+      '@types/react':
+        specifier: 19.x
+        version: 19.0.1
       jest:
         specifier: ^29.7.0
         version: 29.7.0(@types/node@22.10.2)
@@ -1875,8 +1875,8 @@ packages:
   querystringify@2.2.0:
     resolution: {integrity: sha512-FIqgj2EUvTa7R50u0rGsyTftzjYmv/a3hO345bZNrqabNqjtgiDMgmo4mkUjd+nzU5oF3dClKqFIPUKybUyqoQ==}
 
-  range_check@3.2.0:
-    resolution: {integrity: sha512-JxiMqvzQJJLt5vaKSUm7f++UkDM1TuMbkQsqRZJYaSvvCTTVtoUMkE/rm+ZNgLXNFAQPhO74WgMPHJaxz/JOEA==}
+  range_check@4.1.0:
+    resolution: {integrity: sha512-qyWcVNa9GVtyK0lKcQ49lFuV2QTRL5XlagrdH2U5UWDhTUnCnrPrjqph0stBdAE3h4hs1gZSxtpJEksn1rSeNA==}
 
   react-dom@19.0.0:
     resolution: {integrity: sha512-4GV5sHFG0e/0AD4X+ySy6UJd3jVl1iNsNHdpad0qhABJ11twS3TTBnseqsKurKcsNqCEFeGL3uLpVChpIO3QfQ==}
@@ -4271,7 +4271,7 @@ snapshots:
 
   querystringify@2.2.0: {}
 
-  range_check@3.2.0:
+  range_check@4.1.0:
     dependencies:
       ip6: 0.2.11
       ipaddr.js: 2.2.0

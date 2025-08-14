@@ -139,7 +139,7 @@ describe('Token Utils', () => {
       const result = validateTokenStructure(invalidToken);
       expect(result).toEqual({
         valid: false,
-        error: 'Token expiry timestamp is unrealistic',
+        error: 'Token expiry timestamp is unrealistic (expected 4-hour Subrite tokens)',
       });
     });
 
@@ -154,7 +154,7 @@ describe('Token Utils', () => {
       const result = validateTokenStructure(invalidToken);
       expect(result).toEqual({
         valid: false,
-        error: 'Token expiry timestamp is unrealistic',
+        error: 'Token expiry timestamp is unrealistic (expected 4-hour Subrite tokens)',
       });
     });
 

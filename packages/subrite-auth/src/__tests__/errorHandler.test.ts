@@ -50,6 +50,40 @@ describe('AuthErrorHandler', () => {
       expect(result.message).toBe('Failed to refresh your session. Please sign in again.');
     });
 
+    it('should categorize invalid or malformed refresh token errors specifically', () => {
+      const invalid = new Error('refresh token invalid');
+      const malformed = new Error('refresh token malformed');
+
+      const resInvalid = AuthErrorHandler.handle(invalid);
+      const resMalformed = AuthErrorHandler.handle(malformed);
+
+      expect(resInvalid.code).toBe('INVALID_TOKEN');
+      expect(resInvalid.message).toBe('Your refresh token is invalid. Please sign in again.');
+      expect(resMalformed.code).toBe('INVALID_TOKEN');
+      expect(resMalformed.message).toBe('Your refresh token is invalid. Please sign in again.');
+    });
+
+    it('should categorize expired refresh token errors specifically', () => {
+      const error = new Error('refresh token expired');
+      const result = AuthErrorHandler.handle(error);
+
+      expect(result.code).toBe('EXPIRED_TOKEN');
+      expect(result.message).toBe('Your refresh token has expired. Please sign in again.');
+    });
+
+    it('should categorize rotation-related refresh errors specifically', () => {
+      const rotated = new Error('refresh token rotated');
+      const rotation = new Error('refresh token rotation failed');
+
+      const resRotated = AuthErrorHandler.handle(rotated);
+      const resRotation = AuthErrorHandler.handle(rotation);
+
+      expect(resRotated.code).toBe('REFRESH_FAILED');
+      expect(resRotated.message).toBe('Token rotation failed. Please sign in again.');
+      expect(resRotation.code).toBe('REFRESH_FAILED');
+      expect(resRotation.message).toBe('Token rotation failed. Please sign in again.');
+    });
+
     it('should categorize network errors', () => {
       const networkError = new Error('network timeout occurred');
       const result = AuthErrorHandler.handle(networkError);

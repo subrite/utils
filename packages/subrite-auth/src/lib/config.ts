@@ -3,6 +3,14 @@ import { AuthErrorHandler } from './errorHandler';
 /**
  * Centralized configuration utility for the Subrite Auth package
  * Loads and validates all environment variables in one place
+ *
+ * SECURITY CONFIGURATION:
+ * - JWT wrapper tokens have 24-hour lifetime (allows 6x Subrite token refreshes)
+ * - Sessions last 7 days (leveraging 1-year Subrite refresh token validity)
+ * - Session updates every 2 hours to trigger refresh checks and keep sessions active
+ * - Subrite access tokens refresh every 4 hours automatically using long-lived refresh tokens
+ * - Weekly re-authentication balances security with productivity
+ * - Immediate session revocation possible despite longer session windows
  */
 
 export interface AuthConfig {
@@ -27,7 +35,7 @@ export interface AuthConfig {
   // Debug and Logging
   authDebug: boolean;
   authLogErrors: boolean;
-  authLogLevel: 'error' | 'warn' | 'debug';
+  authLogLevel: 'error' | 'warn' | 'info' | 'debug';
 
   // Environment
   nodeEnv: string;
@@ -111,14 +119,17 @@ function getStringEnv(variableName: string, defaultValue: string): string {
 /**
  * Validate log level
  */
-function parseLogLevel(value: string | undefined): 'error' | 'warn' | 'debug' {
-  if (!value) return 'error';
+function parseLogLevel(
+  value: string | undefined,
+  defaultValue: 'error' | 'warn' | 'info' | 'debug' = 'error',
+): 'error' | 'warn' | 'info' | 'debug' {
+  if (!value) return defaultValue;
   const normalized = value.toLowerCase().trim();
-  if (['error', 'warn', 'debug'].includes(normalized)) {
-    return normalized as 'error' | 'warn' | 'debug';
+  if (['error', 'warn', 'info', 'debug'].includes(normalized)) {
+    return normalized as 'error' | 'warn' | 'info' | 'debug';
   }
-  console.warn(`Invalid log level: "${value}", using default: error`);
-  return 'error';
+  console.warn(`Invalid log level: "${value}", using default: ${defaultValue}`);
+  return defaultValue;
 }
 
 /**
@@ -134,25 +145,27 @@ function loadConfig(): AuthConfig {
       subriteApiUrl: requireStringEnv('SUBRITE_API_URL'),
 
       // NextAuth Configuration with defaults
-      sessionUpdateAge: parseNumberEnv('AUTH_SESSION_UPDATE_AGE', 6 * 60 * 60, { min: 60 }), // 6 hours, min 1 minute
-      sessionMaxAge: parseNumberEnv('AUTH_SESSION_MAX_AGE', 60 * 60 * 24 * 30, { min: 3600 }), // 30 days, min 1 hour
-      jwtMaxAge: parseNumberEnv('AUTH_JWT_MAX_AGE', 24 * 60 * 60, { min: 300 }), // 24 hours, min 5 minutes
-      refreshFailThreshold: parseNumberEnv('AUTH_REFRESH_FAIL_THRESHOLD', 3, { min: 1, max: 10 }),
+      // LEVERAGING: 1-year Subrite refresh tokens allow longer session windows
+      // JWT allows multiple 4h access token refreshes, session lasts a full work week
+      sessionUpdateAge: parseNumberEnv('AUTH_SESSION_UPDATE_AGE', 2 * 60 * 60, { min: 60 }), // 2 hours, min 1 minute
+      sessionMaxAge: parseNumberEnv('AUTH_SESSION_MAX_AGE', 7 * 24 * 60 * 60, { min: 3600 }), // 7 days, min 1 hour
+      jwtMaxAge: parseNumberEnv('AUTH_JWT_MAX_AGE', 24 * 60 * 60, { min: 300 }), // 24 hours (6 token refreshes), min 5 minutes
+      refreshFailThreshold: parseNumberEnv('AUTH_REFRESH_FAIL_THRESHOLD', 2, { min: 1, max: 10 }),
       refreshFailWindowMs: parseNumberEnv('AUTH_REFRESH_FAIL_WINDOW_MS', 5 * 60 * 1000, {
         min: 60000,
       }), // 5 minutes, min 1 minute
 
       // Subrite Specific Settings
-      refreshFailureCooldownMs: parseNumberEnv('SUBRITE_REFRESH_FAILURE_COOLDOWN_MS', 30_000, {
+      refreshFailureCooldownMs: parseNumberEnv('SUBRITE_REFRESH_FAILURE_COOLDOWN_MS', 15_000, {
         min: 1000,
-      }), // 30 seconds, min 1 second
-      refreshAheadMinutes: parseNumberEnv('SUBRITE_REFRESH_AHEAD_MINUTES', 10, { min: 1, max: 60 }), // 10 minutes, max 1 hour
+      }), // 15 seconds, min 1 second
+      refreshAheadMinutes: parseNumberEnv('SUBRITE_REFRESH_AHEAD_MINUTES', 15, { min: 5, max: 60 }), // 15 minutes, max 60 minutes
       profileInfoRevalidate: parseNumberEnv('SUBRITE_PROFILE_INFO_REVALIDATE', 60, { min: 0 }), // 60 seconds, min 0
 
       // Debug and Logging
       authDebug: parseBooleanEnv('AUTH_DEBUG', false),
       authLogErrors: parseBooleanEnv('AUTH_LOG_ERRORS', true),
-      authLogLevel: parseLogLevel(process.env.AUTH_LOG_LEVEL),
+      authLogLevel: parseLogLevel(process.env.AUTH_LOG_LEVEL, 'error'),
 
       // Environment
       nodeEnv: getStringEnv('NODE_ENV', 'development'),

@@ -514,7 +514,10 @@ describe('Profile Functions', () => {
           accessTokenExpires: validExpiry,
         });
 
-        expect(result).toEqual(incompleteProfile);
+        expect(result).toEqual({
+          ...incompleteProfile,
+          profileLastUpdated: mockNow,
+        });
       });
 
       it('should handle profile response with null values', async () => {
@@ -562,7 +565,8 @@ describe('Profile Functions', () => {
         results.forEach((result) => {
           expect(result).toEqual(mockProfileData);
         });
-        expect(mockFetch).toHaveBeenCalledTimes(5);
+        // With in-flight coalescing, only 1 network call should be made
+        expect(mockFetch).toHaveBeenCalledTimes(1);
       });
     });
   });

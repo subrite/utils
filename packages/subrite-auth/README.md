@@ -100,6 +100,10 @@ SUBRITE_REFRESH_AHEAD_MINUTES="10"
 # Content channels mapping used by `getChannels()` utility
 # Example: "video:1|_type:4|default:5"
 NEXT_PUBLIC_CONTENT_CHANNELS=""
+
+# Default reference fallback for checkout params when current path is '/'
+# If not provided, '/hjem' will be used. Can also be passed per call to useCheckoutParams.
+NEXT_PUBLIC_CHECKOUT_REFERENCE_FALLBACK="/hjem"
 ```
 
 ### Mandatory Configuration
@@ -254,13 +258,23 @@ export default function Content() {
 
 ### Adding CTA/Checkout Link Search Parameters
 
-For adding cta/checkout link search parameters, you can use the `useCheckoutParams` hook. This will return a URLSearchParams object with the necessary parameters to redirect to the checkout page.
+For adding cta/checkout link search parameters, use the `useCheckoutParams` hook. This will return a URLSearchParams string with the necessary parameters to redirect to the checkout page.
+
+Signature:
+
+```ts
+useCheckoutParams(onCheckoutUrl?: string, fallbackReference?: string)
+```
+
+- `onCheckoutUrl`: the path on your app to route back to when checkout completes (default: `/auth-check`).
+- `fallbackReference`: used when the current path is `/` and the `reference` param is not present. If omitted, the hook will use `process.env.NEXT_PUBLIC_CHECKOUT_REFERENCE_FALLBACK` or fall back to `/hjem`.
 
 ```tsx
 import { useCheckoutParams } from '@skavl-media/subrite-auth/hooks';
 
 export function CtaButton({ link }: { link: string }) {
-  const subriteParams = useCheckoutParams();
+  // Example: set a custom fallback when current path is '/'
+  const subriteParams = useCheckoutParams('/auth-check', '/home');
   const linkURL = new URL(link);
   linkURL.search = subriteParams.toString();
 

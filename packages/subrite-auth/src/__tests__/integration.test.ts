@@ -40,61 +40,9 @@ describe('Integration Tests - Component Integration', () => {
   });
 
   describe('Function Integration', () => {
-    it('should integrate getRefreshToken with configuration settings', async () => {
-      // Test that getRefreshToken respects configuration from getConfig
+    it('refresh needed → refreshed → profile fetched → coherent result', async () => {
       const token: JWT = {
-        user: createMockSubriteUser({
-          accessTokenExpires: mockNow + 8 * 60 * 1000, // 8 minutes (within 10min buffer)
-        }),
-      } as any;
-
-      mockRefreshAccessToken.mockResolvedValue({
-        accessToken: 'new-token',
-        refreshToken: 'new-refresh-token',
-        accessTokenExpires: mockNow + 60 * 60 * 1000,
-      });
-
-      const result = await getRefreshToken(token);
-
-      expect(result.needsRefresh).toBe(true);
-      expect(result.user?.accessToken).toBe('new-token');
-    });
-
-    it('should integrate getProfileDataWithRetry with configuration settings', async () => {
-      // Test that profile fetching respects configuration
-      const mockProfileData = createMockSubriteUser();
-
-      mockFetch.mockResolvedValue({
-        ok: true,
-        json: (jest.fn() as any).mockResolvedValue(mockProfileData),
-      } as any);
-
-      const result = await getProfileDataWithRetry({
-        accessToken: 'valid-token',
-        accessTokenExpires: mockNow + 60 * 60 * 1000,
-      });
-
-      expect(result).toEqual(mockProfileData);
-      // Verify fetch was called with proper headers and caching
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({
-          headers: expect.objectContaining({
-            Authorization: 'Bearer valid-token',
-          }),
-          next: expect.objectContaining({
-            revalidate: expect.any(Number),
-          }),
-        }),
-      );
-    });
-
-    it('should handle refresh token flow integration', async () => {
-      // Test integration between token refresh and profile fetching
-      const token: JWT = {
-        user: createMockSubriteUser({
-          accessTokenExpires: mockNow + 5 * 60 * 1000, // Needs refresh
-        }),
+        user: createMockSubriteUser({ accessTokenExpires: mockNow + 2 * 60 * 1000 }),
       } as any;
 
       const refreshedTokenData = {
@@ -102,27 +50,36 @@ describe('Integration Tests - Component Integration', () => {
         refreshToken: 'refreshed-refresh-token',
         accessTokenExpires: mockNow + 60 * 60 * 1000,
       };
-
       mockRefreshAccessToken.mockResolvedValue(refreshedTokenData);
 
       const refreshResult = await getRefreshToken(token);
-
       expect(refreshResult.needsRefresh).toBe(true);
       expect(refreshResult.user?.accessToken).toBe('refreshed-access-token');
 
-      // Test that the refreshed token can be used for profile fetching
       const mockProfileData = createMockSubriteUser(refreshedTokenData);
       mockFetch.mockResolvedValue({
         ok: true,
         json: (jest.fn() as any).mockResolvedValue(mockProfileData),
       } as any);
 
-      const profileResult = await getProfileDataWithRetry({
-        accessToken: refreshResult.user!.accessToken,
-        accessTokenExpires: refreshResult.user!.accessTokenExpires,
+      const profile = await getProfileDataWithRetry({
+        accessToken: refreshResult.user!.accessToken!,
+        accessTokenExpires: refreshResult.user!.accessTokenExpires!,
       });
+      expect(profile).toEqual(mockProfileData);
+    });
 
-      expect(profileResult).toEqual(mockProfileData);
+    it('refresh fails → cooldown applied → reported consistently', async () => {
+      const token: JWT = {
+        user: createMockSubriteUser({ accessTokenExpires: mockNow + 2 * 60 * 1000 }),
+      } as any;
+
+      mockRefreshAccessToken.mockRejectedValue(new Error('Refresh failed'));
+
+      const result = await getRefreshToken(token);
+      expect(result.needsRefresh).toBe(false);
+      expect(result.error).toBeDefined();
+      expect(result.refreshCooldownUntil).toBeGreaterThan(mockNow);
     });
   });
 
@@ -130,7 +87,7 @@ describe('Integration Tests - Component Integration', () => {
     it('should handle errors consistently across components', async () => {
       const token: JWT = {
         user: createMockSubriteUser({
-          accessTokenExpires: mockNow + 5 * 60 * 1000,
+          accessTokenExpires: mockNow + 2 * 60 * 1000,
         }),
       };
 
@@ -157,50 +114,7 @@ describe('Integration Tests - Component Integration', () => {
     });
   });
 
-  describe('Configuration Integration', () => {
-    it('should respect configuration changes across all components', async () => {
-      // Test that configuration changes affect all components consistently
-      process.env.SUBRITE_REFRESH_AHEAD_MINUTES = '15'; // 15 minutes instead of default 10
-      clearConfigCache();
-
-      const token: JWT = {
-        user: createMockSubriteUser({
-          accessTokenExpires: mockNow + 12 * 60 * 1000, // 12 minutes
-        }),
-      };
-
-      mockRefreshAccessToken.mockResolvedValue({
-        accessToken: 'new-token',
-        refreshToken: 'new-refresh-token',
-        accessTokenExpires: mockNow + 60 * 60 * 1000,
-      });
-
-      const refreshResult = await getRefreshToken(token);
-
-      // Should need refresh because 12 minutes < 15 minute buffer
-      expect(refreshResult.needsRefresh).toBe(true);
-    });
-
-    it('should handle debug mode consistently across components', async () => {
-      process.env.AUTH_DEBUG = 'true';
-      clearConfigCache();
-
-      // Test that profile fetching respects debug mode
-      const mockProfileData = createMockSubriteUser();
-      mockFetch.mockResolvedValue({
-        ok: true,
-        json: (jest.fn() as any).mockResolvedValue(mockProfileData),
-      } as any);
-
-      await getProfileDataWithRetry({
-        accessToken: 'test-token',
-        accessTokenExpires: mockNow + 60 * 60 * 1000,
-      });
-
-      // In debug mode, profile data should be logged
-      expect(console.log).toHaveBeenCalledWith('Profile data:', expect.any(Object));
-    });
-  });
+  // Drop config symmetry/duplication; covered by unit tests in their modules.
 
   describe('Data Flow Integration', () => {
     it('should maintain token version consistency', async () => {
@@ -227,7 +141,7 @@ describe('Integration Tests - Component Integration', () => {
     it('should handle concurrent operations gracefully', async () => {
       const token: JWT = {
         user: createMockSubriteUser({
-          accessTokenExpires: mockNow + 5 * 60 * 1000,
+          accessTokenExpires: mockNow + 2 * 60 * 1000,
         }),
       };
 

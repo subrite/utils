@@ -2,6 +2,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from './useAuth';
 import { useEffect } from 'react';
 import { signOut } from 'next-auth/react';
+import { logger } from '../lib/logger';
 
 export function useSignOut(callbackUrl: string = '/') {
   const { isLoggedIn } = useAuth();
@@ -12,10 +13,10 @@ export function useSignOut(callbackUrl: string = '/') {
     if (isLoggedIn) {
       signOut({ callbackUrl })
         .catch((err) => {
-          console.error('Sign out error', err);
+          logger.error('Sign out error', err);
         })
         .then(() => {
-          console.log('Sign out success');
+          logger.debug('Sign out success');
         });
     } else {
       router.push(callbackUrl);

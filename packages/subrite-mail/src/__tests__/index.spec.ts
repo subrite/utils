@@ -148,6 +148,17 @@ describe('exports', () => {
       expect(templates).toEqual(mockData);
       expect(fetchMock).toHaveFetched(requestUrl);
     });
+
+    it('should throw error if request fails', async () => {
+      const requestUrl = process.env.SUBRITE_API_URL + '/api/v1/communications/email/list';
+      fetchMock.route({
+        url: requestUrl,
+        method: 'GET',
+        response: { status: 500, body: 'Internal server error' },
+      });
+      await expect(getTemplates()).rejects.toThrow();
+      expect(fetchMock).toHaveFetched(requestUrl);
+    });
   });
 
   describe('getPETokens', () => {
