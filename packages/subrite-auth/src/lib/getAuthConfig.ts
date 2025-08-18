@@ -102,27 +102,18 @@ export function getAuthConfig(options: Options = {}) {
           return `${baseUrl}${url}`;
         }
 
-        try {
-          const urlObj = safeParseUrl(url);
-          const subriteUrlObj = safeParseUrl(config.subriteUrl);
+        const urlObj = safeParseUrl(url);
+        const subriteUrlObj = safeParseUrl(config.subriteUrl);
 
-          if (urlObj) {
-            // Need to redirect to subrite. @todo: Must be documented.
-            if (subriteUrlObj && urlObj.origin === subriteUrlObj.origin) {
-              return url;
-            }
-
-            if (urlObj.origin === baseUrl) {
-              return url;
-            }
+        if (urlObj) {
+          // Need to redirect to subrite. @todo: Must be documented.
+          if (subriteUrlObj && urlObj.origin === subriteUrlObj.origin) {
+            return url;
           }
-        } catch (err) {
-          const authError = AuthErrorHandler.handle(err, {
-            action: 'redirectUrlParsing',
-          });
-          logger.error('Error parsing redirect URL:', authError.message);
+          if (urlObj.origin === baseUrl) {
+            return url;
+          }
         }
-
         return baseUrl;
       },
     },
