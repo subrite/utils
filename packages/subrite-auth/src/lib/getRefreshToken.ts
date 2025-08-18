@@ -32,12 +32,25 @@ export type RefreshTokenResult = {
 };
 
 // Coalesce concurrent refresh attempts per refresh token to avoid duplicate calls
+// Now stores normalized promises that always return RefreshTokenResult (never throw)
 const inFlightRefreshes = new Map<string, Promise<RefreshTokenResult>>();
-const shouldCoalesce = typeof process !== 'undefined' && process.env.NODE_ENV !== 'test';
+
+// Export for testing purposes
+export { inFlightRefreshes };
+
+// Coalescing control - can be overridden for testing
+let shouldCoalesce = typeof process !== 'undefined' && process.env.NODE_ENV !== 'test';
+
+// Export for testing
+export function setShouldCoalesce(value: boolean): void {
+  shouldCoalesce = value;
+}
 
 function getRefreshKey(user: SubriteJWTUser): string {
-  // Prefer refresh token; fall back to access token if needed
-  return user.refreshToken || user.accessToken;
+  // Include user identifier to prevent cross-user token coalescing
+  const userIdentifier = (user as any).id || 'anonymous';
+  const tokenIdentifier = user.refreshToken || user.accessToken;
+  return `${userIdentifier}:${tokenIdentifier}`;
 }
 
 // Small helpers
@@ -69,6 +82,34 @@ function validateRefreshConfig(): void {
 function shouldRefresh(accessTokenExpires: number): boolean {
   const config = getConfig();
   return isTokenExpired(accessTokenExpires, config.refreshAheadMinutes);
+}
+
+/**
+ * Creates a normalized promise that always returns RefreshTokenResult and never throws.
+ * This ensures consistent error handling between coalesced and direct calls.
+ * Also guarantees Map cleanup even if errors occur.
+ */
+function createNormalizedRefreshPromise(
+  key: string,
+  factory: () => Promise<RefreshTokenResult>,
+): Promise<RefreshTokenResult> {
+  return factory()
+    .catch((error): RefreshTokenResult => {
+      // Convert all errors to RefreshTokenResult format (no throwing)
+      // This ensures all callers get the same result format
+      const config = getConfig();
+      const authError = AuthErrorHandler.handle(error, { action: 'tokenRefresh' });
+      logger.error('Token refresh failed:', authError.message);
+      return {
+        needsRefresh: false,
+        refreshCooldownUntil: Date.now() + config.refreshFailureCooldownMs,
+        error: authError,
+      };
+    })
+    .finally(() => {
+      // Guaranteed cleanup - this will always run regardless of success/failure
+      inFlightRefreshes.delete(key);
+    });
 }
 
 export async function getRefreshToken(token: JWT): Promise<RefreshTokenResult> {
@@ -115,117 +156,95 @@ export async function getRefreshToken(token: JWT): Promise<RefreshTokenResult> {
 
   const cfg = getSubriteOAuthConfig();
 
-  try {
-    const runRefresh = async (): Promise<RefreshTokenResult> => {
-      logger.debug('running refresh');
-      const refreshedToken = (await refreshAccessToken(
-        {
-          accessToken: user.accessToken,
-          refreshToken: user.refreshToken,
-          accessTokenExpires: user.accessTokenExpires,
-        },
-        cfg,
-      )) as TokenRefreshResult;
+  const runRefresh = async (): Promise<RefreshTokenResult> => {
+    logger.debug('running refresh');
+    const refreshedToken = (await refreshAccessToken(
+      {
+        accessToken: user.accessToken,
+        refreshToken: user.refreshToken,
+        accessTokenExpires: user.accessTokenExpires,
+      },
+      cfg,
+    )) as TokenRefreshResult;
 
-      if (!refreshedToken?.accessToken || !refreshedToken?.accessTokenExpires) {
-        throw new Error('Failed to refresh token: Invalid response from server');
-      }
-
-      // Validate the new token expiry is reasonable (not in the past, not too far in future)
-      const now = Date.now();
-      // Minimum 60 seconds ahead to avoid race conditions
-      const minFutureExpiry = now + 60 * 1000;
-      // Tie max to configured JWT max age plus a small buffer (5 minutes). If jwtMaxAge is missing, default to 24h.
-      const config = getConfig();
-      const jwtMaxAgeSec = Number.isFinite((config as any).jwtMaxAge)
-        ? ((config as any).jwtMaxAge as number)
-        : 24 * 60 * 60;
-      const maxFutureExpiry = now + (jwtMaxAgeSec + 5 * 60) * 1000;
-      if (
-        refreshedToken.accessTokenExpires <= minFutureExpiry ||
-        refreshedToken.accessTokenExpires > maxFutureExpiry
-      ) {
-        throw new Error(
-          `Refreshed token has invalid expiry timestamp: ${new Date(
-            refreshedToken.accessTokenExpires,
-          ).toISOString()}`,
-        );
-      }
-
-      // Handle refresh token rotation - if server provides new refresh token, use it
-      // Otherwise keep the existing one (some OAuth providers don't rotate refresh tokens)
-      const newRefreshToken = refreshedToken.refreshToken ?? user.refreshToken;
-
-      // Validate the new refresh token if it was rotated
-      if (refreshedToken.refreshToken && refreshedToken.refreshToken !== user.refreshToken) {
-        const refreshTokenValidation = validateTokenStructure({
-          ...user,
-          refreshToken: refreshedToken.refreshToken,
-        });
-        if (!refreshTokenValidation.valid) {
-          // Treat rotated token format mismatch as a configuration/provider issue, not user action
-          return {
-            needsRefresh: false,
-            refreshCooldownUntil: Date.now() + config.refreshFailureCooldownMs,
-            error: new AuthError('CONFIG_ERROR', 'Invalid rotated refresh token format'),
-          };
-        }
-      }
-
-      // Return new user object with updated tokens
-      const updatedUser: SubriteJWTUser = {
-        ...user,
-        accessToken: refreshedToken.accessToken,
-        accessTokenExpires: refreshedToken.accessTokenExpires,
-        refreshToken: newRefreshToken as string,
-      };
-
-      // Validate the complete updated user object
-      const finalValidation = validateTokenStructure(updatedUser);
-      if (!finalValidation.valid) {
-        throw new Error(`Invalid refreshed token structure: ${finalValidation.error}`);
-      }
-
-      // Return success result without explicit cooldown property (clear by omission)
-      return {
-        user: updatedUser,
-        needsRefresh: true,
-      };
-    };
-
-    if (!shouldCoalesce) {
-      return await runRefresh();
+    if (!refreshedToken?.accessToken || !refreshedToken?.accessTokenExpires) {
+      throw new Error('Failed to refresh token: Invalid response from server');
     }
 
-    const key = getRefreshKey(user);
-    if (inFlightRefreshes.has(key)) {
-      return await inFlightRefreshes.get(key)!;
-    }
-
-    const promise = runRefresh()
-      .catch((e) => {
-        // Re-throw to propagate to outer catch for consistent handling
-        throw e;
-      })
-      .finally(() => {
-        inFlightRefreshes.delete(key);
-      });
-
-    inFlightRefreshes.set(key, promise);
-    return await promise;
-  } catch (error) {
-    // Use centralized error handling
-    const authError = AuthErrorHandler.handle(error, {
-      action: 'tokenRefresh',
-    });
-
-    // Return error result with cooldown
+    // Validate the new token expiry is reasonable (not in the past, not too far in future)
+    const now = Date.now();
+    // Minimum 60 seconds ahead to avoid race conditions
+    const minFutureExpiry = now + 60 * 1000;
+    // Tie max to configured JWT max age plus a small buffer (5 minutes). If jwtMaxAge is missing, default to 24h.
     const config = getConfig();
-    logger.error('Token refresh failed:', authError.message);
-    return {
-      needsRefresh: false,
-      refreshCooldownUntil: Date.now() + config.refreshFailureCooldownMs,
-      error: authError,
+    const jwtMaxAgeSec = Number.isFinite((config as any).jwtMaxAge)
+      ? ((config as any).jwtMaxAge as number)
+      : 24 * 60 * 60;
+    const maxFutureExpiry = now + (jwtMaxAgeSec + 5 * 60) * 1000;
+    if (
+      refreshedToken.accessTokenExpires <= minFutureExpiry ||
+      refreshedToken.accessTokenExpires > maxFutureExpiry
+    ) {
+      throw new Error(
+        `Refreshed token has invalid expiry timestamp: ${new Date(
+          refreshedToken.accessTokenExpires,
+        ).toISOString()}`,
+      );
+    }
+
+    // Handle refresh token rotation - if server provides new refresh token, use it
+    // Otherwise keep the existing one (some OAuth providers don't rotate refresh tokens)
+    const newRefreshToken = refreshedToken.refreshToken ?? user.refreshToken;
+
+    // Validate the new refresh token if it was rotated
+    if (refreshedToken.refreshToken && refreshedToken.refreshToken !== user.refreshToken) {
+      const refreshTokenValidation = validateTokenStructure({
+        ...user,
+        refreshToken: refreshedToken.refreshToken,
+      });
+      if (!refreshTokenValidation.valid) {
+        // Treat rotated token format mismatch as a configuration/provider issue, not user action
+        return {
+          needsRefresh: false,
+          refreshCooldownUntil: Date.now() + config.refreshFailureCooldownMs,
+          error: new AuthError('CONFIG_ERROR', 'Invalid rotated refresh token format'),
+        };
+      }
+    }
+
+    // Return new user object with updated tokens
+    const updatedUser: SubriteJWTUser = {
+      ...user,
+      accessToken: refreshedToken.accessToken,
+      accessTokenExpires: refreshedToken.accessTokenExpires,
+      refreshToken: newRefreshToken as string,
     };
+
+    // Validate the complete updated user object
+    const finalValidation = validateTokenStructure(updatedUser);
+    if (!finalValidation.valid) {
+      throw new Error(`Invalid refreshed token structure: ${finalValidation.error}`);
+    }
+
+    // Return success result without explicit cooldown property (clear by omission)
+    return {
+      user: updatedUser,
+      needsRefresh: true,
+    };
+  };
+
+  if (!shouldCoalesce) {
+    // Even without coalescing, use normalized promise for consistent error handling
+    return await createNormalizedRefreshPromise('direct', runRefresh);
   }
+
+  const key = getRefreshKey(user);
+  if (inFlightRefreshes.has(key)) {
+    return await inFlightRefreshes.get(key)!;
+  }
+
+  // Create normalized promise that never throws, ensuring consistent error handling
+  const promise = createNormalizedRefreshPromise(key, runRefresh);
+  inFlightRefreshes.set(key, promise);
+  return await promise;
 }

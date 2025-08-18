@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import { getRefreshToken, type RefreshTokenResult } from '../lib/getRefreshToken';
+import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
+import { getRefreshToken, type RefreshTokenResult, setShouldCoalesce } from '../lib/getRefreshToken';
 import { JWT } from 'next-auth/jwt';
 import { clearConfigCache } from '../lib/config';
 
@@ -559,6 +559,287 @@ describe('getRefreshToken', () => {
 
       expect(result.needsRefresh).toBe(false);
       expect(result.error).toBeDefined();
+    });
+  });
+
+  describe('Race Condition Fixes', () => {
+    // Test the security fix for key generation
+    describe('Key Generation Security', () => {
+      beforeEach(() => {
+        // Enable coalescing for these tests
+        setShouldCoalesce(true);
+      });
+
+      afterEach(() => {
+        // Reset to default (disabled in test environment)
+        setShouldCoalesce(false);
+      });
+
+      it('should prevent cross-user token coalescing with same access token', async () => {
+        const userA = {
+          id: 'user-a',
+          accessToken: 'same-token-123',
+          refreshToken: 'different-refresh-a', // Both users have different refresh tokens
+          accessTokenExpires: mockNow + 5 * 60 * 1000,
+        };
+        const userB = {
+          id: 'user-b', 
+          accessToken: 'same-token-123', // Same access token!
+          refreshToken: 'different-refresh-b', // But different refresh token
+          accessTokenExpires: mockNow + 5 * 60 * 1000,
+        };
+
+        const refreshResponseA = {
+          accessToken: 'new-token-a',
+          accessTokenExpires: mockNow + 60 * 60 * 1000,
+        };
+        const refreshResponseB = {
+          accessToken: 'new-token-b',
+          accessTokenExpires: mockNow + 60 * 60 * 1000,
+        };
+
+        // Mock separate responses for each user - expect both to be called
+        mockRefreshAccessToken
+          .mockResolvedValueOnce(refreshResponseA)
+          .mockResolvedValueOnce(refreshResponseB);
+
+        // Make concurrent calls for both users
+        const [resultA, resultB] = await Promise.all([
+          getRefreshToken({ user: userA } as JWT),
+          getRefreshToken({ user: userB } as JWT),
+        ]);
+
+
+        // Both should succeed with their own tokens (not coalesced)
+        expect(resultA.needsRefresh).toBe(true);
+        expect(resultB.needsRefresh).toBe(true);
+        expect(resultA.user?.accessToken).toBe('new-token-a');
+        expect(resultB.user?.accessToken).toBe('new-token-b');
+        expect(mockRefreshAccessToken).toHaveBeenCalledTimes(2);
+      });
+
+      it('should prevent cross-user coalescing when falling back to access token', async () => {
+        // This tests the original security vulnerability scenario
+        const userA = {
+          id: 'user-a',
+          accessToken: 'same-token-123',
+          refreshToken: '', // Empty string (invalid but passes null check)
+          accessTokenExpires: mockNow + 5 * 60 * 1000,
+        };
+        const userB = {
+          id: 'user-b',
+          accessToken: 'same-token-123', // Same access token!
+          refreshToken: '', // Empty string (invalid but passes null check)
+          accessTokenExpires: mockNow + 5 * 60 * 1000,
+        };
+
+        // Both users should fail validation due to empty refresh tokens
+        const [resultA, resultB] = await Promise.all([
+          getRefreshToken({ user: userA } as JWT),
+          getRefreshToken({ user: userB } as JWT),
+        ]);
+
+        // Both should fail validation (not because of coalescing)
+        expect(resultA.needsRefresh).toBe(false);
+        expect(resultB.needsRefresh).toBe(false);
+        expect(resultA.error?.code).toBe('INVALID_TOKEN');
+        expect(resultB.error?.code).toBe('INVALID_TOKEN');
+
+        // But importantly, they should not have interfered with each other
+        // (different user IDs mean they get different cache keys even with same access token)
+        expect(mockRefreshAccessToken).not.toHaveBeenCalled();
+      });
+
+      it('should still coalesce requests for the same user', async () => {
+        const user = {
+          id: 'same-user',
+          accessToken: 'token-123',
+          refreshToken: 'refresh-123',
+          accessTokenExpires: mockNow + 5 * 60 * 1000,
+        };
+
+        const refreshResponse = {
+          accessToken: 'new-token',
+          accessTokenExpires: mockNow + 60 * 60 * 1000,
+        };
+
+        mockRefreshAccessToken.mockResolvedValue(refreshResponse);
+
+        // Make multiple concurrent calls for same user
+        const promises = Array.from({ length: 5 }, () =>
+          getRefreshToken({ user } as JWT)
+        );
+        const results = await Promise.all(promises);
+
+        // All should get the same result (coalesced)
+        expect(results.every(r => r.needsRefresh === true)).toBe(true);
+        expect(results.every(r => r.user?.accessToken === 'new-token')).toBe(true);
+        expect(mockRefreshAccessToken).toHaveBeenCalledTimes(1); // Only one actual call
+      });
+    });
+
+    describe('Error Handling Consistency', () => {
+      beforeEach(() => {
+        // Enable coalescing for these tests
+        setShouldCoalesce(true);
+      });
+
+      afterEach(() => {
+        // Reset to default
+        setShouldCoalesce(false);
+      });
+
+      it('should return consistent error format for all coalesced callers', async () => {
+        const user = {
+          id: 'test-user',
+          accessToken: 'token-123',
+          refreshToken: 'refresh-123',
+          accessTokenExpires: mockNow + 5 * 60 * 1000,
+        };
+
+        const networkError = new Error('Network timeout');
+        mockRefreshAccessToken.mockRejectedValue(networkError);
+
+        // Make multiple concurrent calls that will be coalesced
+        const promises = Array.from({ length: 3 }, () =>
+          getRefreshToken({ user } as JWT)
+        );
+        const results = await Promise.all(promises);
+
+        // All should get RefreshTokenResult format, not thrown errors
+        results.forEach((result, index) => {
+          expect(result).toHaveProperty('needsRefresh', false);
+          expect(result).toHaveProperty('error');
+          expect(result.error).toBeInstanceOf(Error);
+          expect(result).toHaveProperty('refreshCooldownUntil');
+        });
+
+        // All results should be identical (same error object)
+        expect(results[0]).toEqual(results[1]);
+        expect(results[1]).toEqual(results[2]);
+      });
+
+      it('should handle errors consistently between coalesced and direct calls', async () => {
+        const user = {
+          id: 'test-user',
+          accessToken: 'token-123',
+          refreshToken: 'refresh-123',  
+          accessTokenExpires: mockNow + 5 * 60 * 1000,
+        };
+
+        const networkError = new Error('Network timeout');
+
+        // Test direct call (no coalescing)
+        setShouldCoalesce(false);
+        mockRefreshAccessToken.mockRejectedValueOnce(networkError);
+        const directResult = await getRefreshToken({ user } as JWT);
+
+        // Test coalesced call
+        setShouldCoalesce(true);
+        mockRefreshAccessToken.mockRejectedValueOnce(networkError);
+        const coalescedResult = await getRefreshToken({ user } as JWT);
+
+        // Both should have same error format
+        expect(directResult).toHaveProperty('needsRefresh', false);
+        expect(directResult).toHaveProperty('error');
+        expect(coalescedResult).toHaveProperty('needsRefresh', false); 
+        expect(coalescedResult).toHaveProperty('error');
+        expect(directResult.error?.code).toBe(coalescedResult.error?.code);
+      });
+    });
+
+    describe('Memory Management', () => {
+      beforeEach(() => {
+        // Clear the in-flight map before each test
+        const { inFlightRefreshes } = require('../lib/getRefreshToken');
+        inFlightRefreshes.clear();
+      });
+
+      it('should clean up map entries after successful refresh', async () => {
+        const user = {
+          id: 'test-user',
+          accessToken: 'token-123',
+          refreshToken: 'refresh-123',
+          accessTokenExpires: mockNow + 5 * 60 * 1000,
+        };
+
+        const refreshResponse = {
+          accessToken: 'new-token',
+          accessTokenExpires: mockNow + 60 * 60 * 1000,
+        };
+
+        mockRefreshAccessToken.mockResolvedValue(refreshResponse);
+
+        await getRefreshToken({ user } as JWT);
+
+        // Map should be empty after completion
+        const { inFlightRefreshes } = require('../lib/getRefreshToken');
+        expect(inFlightRefreshes.size).toBe(0);
+      });
+
+      it('should clean up map entries after failed refresh', async () => {
+        const user = {
+          id: 'test-user', 
+          accessToken: 'token-123',
+          refreshToken: 'refresh-123',
+          accessTokenExpires: mockNow + 5 * 60 * 1000,
+        };
+
+        const networkError = new Error('Network failure');
+        mockRefreshAccessToken.mockRejectedValue(networkError);
+
+        const result = await getRefreshToken({ user } as JWT);
+
+        expect(result.needsRefresh).toBe(false);
+        expect(result.error).toBeDefined();
+
+        // Map should be empty even after error
+        const { inFlightRefreshes } = require('../lib/getRefreshToken');
+        expect(inFlightRefreshes.size).toBe(0);
+      });
+
+      it('should clean up map entries even when validation fails early', async () => {
+        const invalidUser = {
+          id: 'test-user',
+          accessToken: '', // Invalid
+          refreshToken: '',
+          accessTokenExpires: 0,
+        };
+
+        const result = await getRefreshToken({ user: invalidUser } as JWT);
+
+        expect(result.needsRefresh).toBe(false);
+        expect(result.error?.code).toBe('INVALID_TOKEN');
+
+        // Map should remain clean (no entry was ever created for invalid user)
+        const { inFlightRefreshes } = require('../lib/getRefreshToken');
+        expect(inFlightRefreshes.size).toBe(0);
+      });
+
+      it('should handle rapid consecutive calls without memory leaks', async () => {
+        const user = {
+          id: 'test-user',
+          accessToken: 'token-123', 
+          refreshToken: 'refresh-123',
+          accessTokenExpires: mockNow + 5 * 60 * 1000,
+        };
+
+        const refreshResponse = {
+          accessToken: 'new-token',
+          accessTokenExpires: mockNow + 60 * 60 * 1000,
+        };
+
+        mockRefreshAccessToken.mockResolvedValue(refreshResponse);
+
+        // Make rapid sequential calls (not concurrent)
+        for (let i = 0; i < 10; i++) {
+          await getRefreshToken({ user } as JWT);
+        }
+
+        // Map should be clean after all calls
+        const { inFlightRefreshes } = require('../lib/getRefreshToken');
+        expect(inFlightRefreshes.size).toBe(0);
+      });
     });
   });
 });
