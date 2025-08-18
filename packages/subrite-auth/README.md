@@ -1,129 +1,72 @@
 # @skavl-media/subrite-auth
 
-A robust library for integrating authentication with Subrite and Next.js applications. Provides seamless session management, hooks, and utilities for both client and server environments.
+**Subscription-based Content Access Control for Next.js Applications**
+
+A comprehensive authentication and authorization library that seamlessly integrates Subrite's subscription platform with Next.js applications. Provides fine-grained content access control based on user subscriptions, packages, products, and permissions.
 
 [![npm version](https://img.shields.io/npm/v/@skavl-media/subrite-auth.svg)](https://www.npmjs.com/package/@skavl-media/subrite-auth)
 
 ---
 
-## Features
+## 🎯 What is This Package?
 
-- 🔒 Easy integration with Subrite and Next.js (App Router)
-- ⚡ Server and client authentication helpers
-- 🪝 React hooks for login, logout, session, and access checks
-- 🛡️ TypeScript support
-- 🧩 Simple setup for SSR and API routes
-- 🧪 Built-in support for NextAuth
+A **subscription-based content access control system** for Next.js applications. Integrates with Subrite's platform to provide authentication and fine-grained content permissions based on user subscriptions.
 
----
+## ✨ Key Features
 
-## Table of Contents
-
-- [Installation](#installation)
-- [Peer Dependencies](#peer-dependencies)
-- [Quickstart](#quickstart)
-- [Usage](#usage)
-  - [Environment Variables](#environment-variables)
-  - [Optional Environment Variables](#optional-environment-variables)
-  - [Mandatory Configuration](#mandatory-configuration)
-  - [Auth Check Page](#auth-check-page)
-  - [Sign Out Callback Page](#sign-out-callback-page)
-  - [Helper Hooks](#helper-hooks)
-  - [Server Side Rendering](#server-side-rendering)
-- [API Exports](#api-exports)
-- [Troubleshooting](#troubleshooting)
-- [Bug Reports](#bug-reports)
+- 🔐 **NextAuth.js + Subrite integration** with automatic token refresh
+- 🛡️ **Subscription-based permissions** for packages, products, channels, podcasts
+- ⚡ **React hooks** for client-side and **utilities** for server-side integration  
+- 🎭 **Special access modes** for admins, SEO bots, and content preview
+- 🔧 **Production-ready** with error handling, caching, and performance optimizations
 
 ---
 
-## Installation
+## 🚀 Quick Start Guide
+
+### 1. Installation
 
 ```bash
 npm install @skavl-media/subrite-auth
 ```
 
-### Peer Dependencies
-
-This package requires the following peer dependencies:
+### 2. Peer Dependencies
 
 ```bash
 npm install next@^15.0.0 next-auth@4.24.11 react@^19
 ```
 
----
+### 3. Environment Configuration
 
-## Quickstart
-
-1. Install and set env variables (see below)
-
-2. Add `app/api/auth/[...nextauth]/route.ts` using `getAuthConfig`
-
-3. Wrap `app/layout.tsx` with `SessionContextProviders` and hydrate server session via `getServerAuth`
-
-4. Create `app/auth-check/page.tsx` and `app/auth-check/signout/page.tsx`
-
-5. Use `useLoginUrl`, `useSignupUrl`, and `useLogOutUrl` to link buttons
-
-You should now be able to sign in/out and access `useAuth()` on client and `getServerAuth()` on server.
-
----
-
-## Usage
-
-### Environment Variables
-
-Set up the required following environment variables to be present. You can set them in your `.env` file.
+Create your `.env.local` file:
 
 ```env
-NEXT_PUBLIC_SUBRITE_URL="https://minside.your-subrite-url.com"
-NEXT_PUBLIC_SUBRITE_CLIENT_ID="your-subrite-client-id"
-SUBRITE_CLIENT_SECRET="your-subrite-client-secret"
+# Required: Subrite Platform Configuration
+NEXT_PUBLIC_SUBRITE_URL="https://minside.your-domain.com"
+NEXT_PUBLIC_SUBRITE_CLIENT_ID="your-client-id"
+SUBRITE_CLIENT_SECRET="your-client-secret"
 SUBRITE_API_URL="https://api.subrite.no"
-NEXT_PUBLIC_NEXTAUTH_URL="http://localhost:3010" # Your Next.js application URL
-NEXTAUTH_SECRET="your-nextauth-secret"
+
+# Required: NextAuth Configuration
+NEXT_PUBLIC_NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="your-secure-random-secret"
 ```
 
-### Optional Environment Variables
+### 4. NextAuth API Route
 
-```env
-# Enable verbose auth logging
-AUTH_DEBUG="false"
-
-# Control Googlebot access bypass (defaults to true if not set)
-ENABLE_GOOGLEBOT_BYPASS="true"
-
-# For profile fetch caching and token refresh behavior
-SUBRITE_PROFILE_INFO_REVALIDATE="60"
-SUBRITE_REFRESH_FAILURE_COOLDOWN_MS="30000"
-SUBRITE_REFRESH_AHEAD_MINUTES="10"
-
-# Content channels mapping used by `getChannels()` utility
-# Example: "video:1|_type:4|default:5"
-NEXT_PUBLIC_CONTENT_CHANNELS=""
-
-# Default reference fallback for checkout params when current path is '/'
-# If not provided, '/hjem' will be used. Can also be passed per call to useCheckoutParams.
-NEXT_PUBLIC_CHECKOUT_REFERENCE_FALLBACK="/hjem"
-```
-
-### Mandatory Configuration
-
-#### 1. NextAuth API Route
-
-Create or update `app/api/auth/[...nextauth]/route.ts`:
+Create `app/api/auth/[...nextauth]/route.ts`:
 
 ```typescript
 import NextAuth, { NextAuthOptions } from 'next-auth';
 import { getAuthConfig } from '@skavl-media/subrite-auth';
 
 const handler = NextAuth(getAuthConfig() as NextAuthOptions);
-
 export { handler as GET, handler as POST };
 ```
 
-#### 2. Root Layout
+### 5. Root Layout Setup
 
-In your `app/layout.tsx`:
+Update your `app/layout.tsx`:
 
 ```tsx
 import { getServerAuth } from '@skavl-media/subrite-auth';
@@ -131,11 +74,9 @@ import { SessionContextProviders } from '@skavl-media/subrite-auth/components';
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { session } = await getServerAuth();
+
   return (
     <html lang="en">
-      <head>
-        <link rel="icon" href="/images/favicon.ico" type="image/png" />
-      </head>
       <body>
         <SessionContextProviders session={session}>{children}</SessionContextProviders>
       </body>
@@ -144,191 +85,517 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 }
 ```
 
----
+### 6. Authentication Pages
 
-### Auth Check Page
-
-Create a page at `app/auth-check/page.tsx`:
+Create `app/auth-check/page.tsx`:
 
 ```tsx
 'use client';
-
 import { useAuthCheck } from '@skavl-media/subrite-auth/hooks';
 
 export default function AuthCheck() {
   useAuthCheck();
-
-  return (
-    <div>
-      <p>Checking authentication...</p>
-    </div>
-  );
+  return <div>Checking authentication...</div>;
 }
 ```
 
-### Sign Out Callback Page
-
-Create a page at `app/auth-check/signout/page.tsx`:
+Create `app/auth-check/signout/page.tsx`:
 
 ```tsx
 'use client';
-
 import { useSignOut } from '@skavl-media/subrite-auth/hooks';
 
 export default function SignOut() {
   useSignOut();
-
-  return (
-    <div className="flex items-center justify-center">
-      <h1 className="text-center">Logging out...</h1>
-    </div>
-  );
+  return <div>Logging out...</div>;
 }
 ```
 
 ---
 
-## Helper Hooks
+## 🎣 React Hooks API
 
-### Login and Logout URLs
-
-Get the login and logout URLs using the `useLoginUrl` and `useLogOutUrl` hooks:
+### Primary Authentication Hook
 
 ```tsx
-import { useAuth, useLoginUrl, useLogOutUrl } from '@skavl-media/subrite-auth/hooks';
+'use client';
+
+import { useAuth } from '@skavl-media/subrite-auth/hooks';
+
+export default function Dashboard() {
+  const {
+    // Session & User Data
+    session,
+    user,
+    isLoggedIn,
+
+    // Access Control Flags
+    hasAccess,           // Admin OR active subscriber
+    hasLimitedAccess,    // Any logged-in user
+    isAdmin,             // Admin user type
+    isActiveSubscriber,  // Has active subscriptions
+
+    // Permission Checkers
+    checkPackage,        // (packageId: number) => boolean
+    checkProduct,        // (productId: number) => boolean
+    checkProducts,       // (productIds: number[]) => boolean [NEW]
+    checkChannel,        // (channelId: number) => boolean
+    checkPodcast,        // (podcastId: number) => boolean
+    checkConsent         // (consentId: number) => boolean
+  } = useAuth();
+
+  return (
+    <div>
+      <h1>Welcome {user?.fullName}</h1>
+      <p>Has access: {hasAccess ? 'Yes' : 'No'}</p>
+      <p>Is admin: {isAdmin ? 'Yes' : 'No'}</p>
+      <p>Is active subscriber: {isActiveSubscriber ? 'Yes' : 'No'}</p>
+      <p>Check package: {checkPackage(123) ? 'Yes' : 'No'}</p>
+      <p>Check product: {checkProduct(456) ? 'Yes' : 'No'}</p>
+      <p>Check products: {checkProducts([456, 789, 012]) ? 'Yes' : 'No'}</p>
+
+      {/* Subscription-based Content Access */}
+      {checkProduct(456) && (
+        <PremiumContent />
+      )}
+
+      {/* Multi-product Access Check */}
+      {checkProducts([456, 789, 012]) && (
+        <ExclusiveContent />
+      )}
+
+      {/* Admin Override */}
+      {isAdmin && (
+        <AdminPanel />
+      )}
+    </div>
+  );
+}
+```
+
+### Navigation & URL Hooks
+
+```tsx
+'use client';
+
+import { useLoginUrl, useLogOutUrl, useSignupUrl } from '@skavl-media/subrite-auth/hooks';
 
 export default function Header() {
   const { isLoggedIn } = useAuth();
   const loginUrl = useLoginUrl();
   const logOutUrl = useLogOutUrl();
+  const signupUrl = useSignupUrl();
 
   return (
     <header>
       {isLoggedIn ? (
-        <>
-          <a href={logOutUrl}>Log out</a>
-          <a href={process.env.NEXT_PUBLIC_SUBRITE_URL}>My Page</a>
-        </>
+        <a href={logOutUrl}>Log Out</a>
       ) : (
-        <a href={loginUrl}>Log in</a>
+        <>
+          <a href={loginUrl}>Log In</a>
+          <a href={signupUrl}>Sign Up</a>
+        </>
       )}
     </header>
   );
 }
 ```
 
-### Signup URL
-
-Use the `useSignupUrl` hook to direct users to signup flow and return to your app:
-
-```tsx
-import { useSignupUrl } from '@skavl-media/subrite-auth/hooks';
-
-export function SignupButton() {
-  const signupUrl = useSignupUrl();
-  return <a href={signupUrl}>Create account</a>;
-}
-```
-
-### Client-Side Authentication Info
-
-Get user authentication info on the client side using the `useAuth` hook:
+### Route Protection Hook
 
 ```tsx
 'use client';
-import { useAuth } from '@skavl-media/subrite-auth/hooks';
+import { useAuthCheck } from '@skavl-media/subrite-auth/hooks';
 
-export default function Content() {
-  const { session, user, hasAccess, isAdmin, isActiveSubscriber, checkPackage, checkProduct } =
-    useAuth();
+export default function ProtectedPage() {
+  // Automatically redirects to login if not authenticated
+  useAuthCheck();
 
-  return (
-    <div>
-      <h1>Welcome {user?.name}</h1>
-      <p>Has access: {hasAccess ? 'Yes' : 'No'}</p>
-      <p>Is admin: {isAdmin ? 'Yes' : 'No'}</p>
-      <p>Is active subscriber: {isActiveSubscriber ? 'Yes' : 'No'}</p>
-      <p>Check package: {checkPackage(123) ? 'Yes' : 'No'}</p>
-      <p>Check product: {checkProduct(456) ? 'Yes' : 'No'}</p>
-      <p>Session: {JSON.stringify(session)}</p>
-    </div>
-  );
+  return <div>Protected content here</div>;
 }
 ```
 
-### Adding CTA/Checkout Link Search Parameters
-
-For adding cta/checkout link search parameters, use the `useCheckoutParams` hook. This will return a URLSearchParams string with the necessary parameters to redirect to the checkout page.
-
-Signature:
-
-```ts
-useCheckoutParams(onCheckoutUrl?: string, fallbackReference?: string)
-```
-
-- `onCheckoutUrl`: the path on your app to route back to when checkout completes (default: `/auth-check`).
-- `fallbackReference`: used when the current path is `/` and the `reference` param is not present. If omitted, the hook will use `process.env.NEXT_PUBLIC_CHECKOUT_REFERENCE_FALLBACK` or fall back to `/hjem`.
+### Checkout Integration Hook
 
 ```tsx
+'use client';
+
 import { useCheckoutParams } from '@skavl-media/subrite-auth/hooks';
 
-export function CtaButton({ link }: { link: string }) {
-  // Example: set a custom fallback when current path is '/'
-  const subriteParams = useCheckoutParams('/auth-check', '/home');
-  const linkURL = new URL(link);
-  linkURL.search = subriteParams.toString();
+export function SubscriptionCTA({ packageId }: { packageId: number }) {
+  const checkoutParams = useCheckoutParams('/success');
+  const checkoutUrl = new URL(`https://checkout.subrite.com/package/${packageId}`);
+  checkoutUrl.search = checkoutParams.toString();
 
-  return <a href={linkURL.toString()}>Buy this subscription</a>;
+  return <a href={checkoutUrl.toString()}>Subscribe Now</a>;
 }
 ```
 
 ---
 
-## Server Side Rendering
+## 🖥️ Server-Side Integration
 
-Get user authentication info on the server side using the `getServerAuth` function. This will return a `Session` object with the necessary information to check if the user is authenticated and has access to the page.
+### Server Components & API Routes
 
 ```tsx
 import { getServerAuth } from '@skavl-media/subrite-auth';
 
-async function ServerContent() {
-  const { session, user, hasAccess, isAdmin, isActiveSubscriber, checkPackage, checkProduct } =
-    await getServerAuth();
+export default async function ServerPage() {
+  const {
+    session,
+    user,
+    hasAccess,
+    isAdmin,
+    checkProduct,
+    checkProducts
+  } = await getServerAuth();
+
+  // Protect entire page
+  if (!hasAccess) {
+    return <div>Access denied. Please subscribe.</div>;
+  }
+
+  // Fine-grained content control
+  const hasPremiumAccess = checkProducts([101, 102, 103]);
 
   return (
     <div>
-      <h1>Welcome {user?.name}</h1>
+      <h1>Welcome {user?.fullName}</h1>
       <p>Has access: {hasAccess ? 'Yes' : 'No'}</p>
       <p>Is admin: {isAdmin ? 'Yes' : 'No'}</p>
       <p>Is active subscriber: {isActiveSubscriber ? 'Yes' : 'No'}</p>
       <p>Check package: {checkPackage(123) ? 'Yes' : 'No'}</p>
       <p>Check product: {checkProduct(456) ? 'Yes' : 'No'}</p>
-      <p>Session: {JSON.stringify(session)}</p>
+      <p>Check products: {checkProducts([456, 789, 012]) ? 'Yes' : 'No'}</p>
+
+      {hasPremiumAccess && (
+        <PremiumServerContent />
+      )}
+
+      {isAdmin && (
+        <AdminDashboard />
+      )}
     </div>
   );
 }
 ```
 
-## API Exports
+### API Route Protection
 
-Most used exports:
+```tsx
+// app/api/premium-content/route.ts
+import { getServerAuth } from '@skavl-media/subrite-auth';
+import { NextRequest, NextResponse } from 'next/server';
 
-- `getServerAuth()`, `getServerSession()`
-- `getAuthConfig()`
-- Hooks: `useAuth()`, `useAuthCheck()`, `useLoginUrl()`, `useSignupUrl()`, `useLogOutUrl()`, `useSignOut()`, `useCheckoutParams()`
-- Components: `SessionContextProviders`
-- Types: `SubriteUser`, `Session`, `JWT`
+export async function GET(request: NextRequest) {
+  const { hasAccess, checkProduct } = await getServerAuth();
 
-See `src/index.ts` for the full list, including utilities like `getChannels()`.
+  if (!hasAccess) {
+    return NextResponse.json({ error: 'Subscription required' }, { status: 403 });
+  }
 
-## Troubleshooting
+  const productId = request.nextUrl.searchParams.get('productId');
+  if (productId && !checkProduct(parseInt(productId))) {
+    return NextResponse.json({ error: 'Product access denied' }, { status: 403 });
+  }
 
-- Invalid env var / config errors: ensure all required vars in the Environment Variables section are set. Missing or empty values throw explicit errors.
-- Login redirects back to `/auth-check` repeatedly: verify `NEXT_PUBLIC_NEXTAUTH_URL` matches the actual site origin (including port) and that your NextAuth route is correctly configured.
-- Content channels parsing error: set `NEXT_PUBLIC_CONTENT_CHANNELS` using the format `key:number|key:number` (e.g., `video:1|default:5`).
-- Dev cookies over HTTP: keep `NODE_ENV=development` to allow non-secure cookies locally. In production (`NODE_ENV=production`) secure cookies are used.
-- Googlebot or Draft Mode access: by default, Googlebot bypass is enabled unless `ENABLE_GOOGLEBOT_BYPASS="false"`. Draft Mode (`next/headers` `draftMode()`) grants limited access for previews.
+  return NextResponse.json({
+    data: 'Premium content here',
+  });
+}
+```
 
-## Bug Reports
+---
 
-If you encounter any bugs or issues, please report them in the [issues page](https://github.com/skavl-media/utils/issues).
+## 🔧 Advanced Configuration
+
+### Environment Variables
+
+#### Required Configuration
+
+```env
+# Subrite Platform
+NEXT_PUBLIC_SUBRITE_URL="https://minside.your-domain.com"
+NEXT_PUBLIC_SUBRITE_CLIENT_ID="your-client-id"
+SUBRITE_CLIENT_SECRET="your-client-secret"
+SUBRITE_API_URL="https://api.subrite.no"
+
+# NextAuth
+NEXT_PUBLIC_NEXTAUTH_URL="https://your-domain.com"
+NEXTAUTH_SECRET="your-secure-random-secret"
+```
+
+#### Optional Tuning
+
+```env
+# Session Management
+AUTH_SESSION_UPDATE_AGE="7200"        # 2 hours (seconds)
+AUTH_SESSION_MAX_AGE="604800"         # 7 days (seconds)
+AUTH_JWT_MAX_AGE="86400"             # 24 hours (seconds)
+
+# Token Refresh Behavior
+SUBRITE_REFRESH_AHEAD_MINUTES="15"    # Refresh 15 min before expiry
+SUBRITE_REFRESH_FAILURE_COOLDOWN_MS="15000"  # 15 second cooldown
+AUTH_REFRESH_FAIL_THRESHOLD="2"       # Max failures before logout
+AUTH_REFRESH_FAIL_WINDOW_MS="300000"  # 5 minute failure window
+
+# Profile & Content
+SUBRITE_PROFILE_INFO_REVALIDATE="60"  # Profile cache (seconds)
+NEXT_PUBLIC_CONTENT_CHANNELS="video:1|podcast:2|default:3"
+NEXT_PUBLIC_CHECKOUT_REFERENCE_FALLBACK="/hjem"  # Checkout fallback reference
+
+# Debugging & Special Modes
+AUTH_DEBUG="false"                    # Enable verbose logging
+ENABLE_GOOGLEBOT_BYPASS="true"       # SEO access bypass
+NEXT_PUBLIC_SUBRITE_ADMIN_DISABLED="false"  # Disable admin override
+```
+
+---
+
+## 🎭 Special Access Modes
+
+### Admin Override Mode
+
+```tsx
+'use client';
+
+// Admin users bypass ALL permission checks
+const { isAdmin, checkProduct } = useAuth();
+
+// For admin users, this ALWAYS returns true
+const hasAccess = checkProduct(999);
+```
+
+### SEO/Googlebot Mode
+
+```tsx
+// Automatic detection and full access for SEO bots
+// Set ENABLE_GOOGLEBOT_BYPASS="false" to disable
+```
+
+### Preview/Draft Mode
+
+```tsx
+// In Next.js draft mode, all content is accessible
+// Useful for content preview and editorial workflows
+import { draftMode } from 'next/headers';
+
+export default async function PreviewPage() {
+  const { isEnabled } = draftMode();
+  // When draft mode is enabled, all permissions return true
+}
+```
+
+---
+
+## 🔍 Permission System Deep Dive
+
+### Content Types & Permission Model
+
+| Content Type         | Check Function         | Data Source                                   | Business Logic                       |
+| -------------------- | ---------------------- | --------------------------------------------- | ------------------------------------ |
+| **Packages**         | `checkPackage(id)`     | `user.subscriptions[].packageId`              | Active subscription required         |
+| **Products**         | `checkProduct(id)`     | `user.subscriptions[].subscriptionProducts[]` | Any active subscription with product |
+| **Products (Batch)** | `checkProducts([ids])` | Same as above                                 | ANY product match (OR logic)         |
+| **Channels**         | `checkChannel(id)`     | `user.contentChannels[]`                      | Direct permission assignment         |
+| **Podcasts**         | `checkPodcast(id)`     | `user.podcasts[]`                             | Direct permission assignment         |
+| **Consents**         | `checkConsent(id)`     | `user.consents[]`                             | Consent status = 'accepted'          |
+
+### Permission Check Examples
+
+```tsx
+'use client';
+
+const { checkProducts, checkPackage } = useAuth();
+
+// Single product access
+const canAccessPremiumVideo = checkProduct(123);
+
+// Multiple product access (NEW FEATURE)
+const canAccessAnyPremiumContent = checkProducts([123, 456, 789]);
+
+// Package-based access
+const hasNewsSubscription = checkPackage(1);
+
+// Combining permissions
+const canAccessExclusiveContent = hasNewsSubscription && checkProducts([100, 101]);
+```
+
+---
+
+## 🛡️ Security & Error Handling
+
+### Built-in Security Features
+
+- **JWT Token Validation** with structure verification
+- **Automatic Token Refresh** with exponential backoff
+- **Request Coalescing** prevents duplicate API calls
+- **Secure Cookie Handling** in production environments
+- **CSRF Protection** via NextAuth.js
+- **Origin Validation** for redirect URLs
+- **Fail-Safe Access Denial** - defaults to no access on errors
+
+### Error Recovery & Resilience
+
+```tsx
+// The package handles these scenarios automatically:
+// ✅ Network failures with retry logic
+// ✅ Token expiration with refresh attempts
+// ✅ API rate limiting with cooldown periods
+// ✅ Invalid tokens with graceful fallback
+// ✅ Profile fetch failures with cached data
+// ✅ Concurrent requests with coalescing
+```
+
+---
+
+## 📊 API Reference
+
+### Main Exports
+
+```typescript
+// Core Functions
+export { getServerAuth } from './lib/getServerAuth';
+export { getAuthConfig } from './lib/getAuthConfig';
+
+// React Hooks
+export {
+  useAuth, // Main authentication hook
+  useAuthCheck, // Route protection
+  useLoginUrl, // Login URL generator
+  useLogOutUrl, // Logout URL generator
+  useSignupUrl, // Signup URL generator
+  useSignOut, // Sign out handler
+  useCheckoutParams, // Checkout integration
+} from './hooks';
+
+// Components
+export { SessionContextProviders } from './components';
+
+// Types
+export type {
+  SubriteUser, // User data interface
+  AuthData, // useAuth() return type
+  Session, // NextAuth session type
+  JWT, // NextAuth JWT type
+  AuthConfig, // Configuration interface
+} from './types';
+
+// Utilities
+export {
+  getChannels, // Content channel mapping
+  isTokenExpired, // Token validation utilities
+  formatAuthError, // Error formatting
+  logger, // Debug logging
+} from './utils';
+```
+
+---
+
+## 🔄 Migration & Upgrade Notes
+
+### From v1.x to v2.x
+
+- **New Feature**: `checkProducts([ids])` for batch permission checking
+- **Breaking**: Updated peer dependency requirements
+- **Enhanced**: Improved error handling and retry mechanisms
+- **Security**: Enhanced token validation and security measures
+
+### Legacy Token Support
+
+The package automatically handles migration from older token formats. No manual intervention required.
+
+---
+
+## 🐛 Troubleshooting
+
+### Common Issues
+
+| Issue                   | Cause                                | Solution                               |
+| ----------------------- | ------------------------------------ | -------------------------------------- |
+| **Login Loop**          | Incorrect `NEXT_PUBLIC_NEXTAUTH_URL` | Verify URL matches your domain exactly |
+| **Config Errors**       | Missing environment variables        | Check all required env vars are set    |
+| **Permission Denied**   | Inactive subscription                | Verify user has active subscription    |
+| **Token Refresh Fails** | Network/API issues                   | Check Subrite API connectivity         |
+| **Session Not Found**   | Missing SessionProvider              | Wrap app with SessionContextProviders  |
+
+### Debug Mode
+
+```env
+AUTH_DEBUG="true"
+AUTH_LOG_LEVEL="debug"
+```
+
+Enable verbose logging to diagnose authentication and permission issues.
+
+### Health Check
+
+```typescript
+import { getConfig, isDebugMode } from '@skavl-media/subrite-auth';
+
+// Verify configuration
+const config = getConfig();
+console.log('Auth config loaded:', isDebugMode());
+```
+
+---
+
+## 🤝 Contributing & Support
+
+### Bug Reports
+
+If you encounter issues, please report them with:
+
+- Environment details (Next.js version, Node version)
+- Relevant error logs (with `AUTH_DEBUG="true"`)
+- Steps to reproduce
+- Expected vs actual behavior
+
+[Report Issues](https://github.com/skavl-media/utils/issues)
+
+### Development
+
+```bash
+# Clone and setup the monorepo
+git clone <repository>
+cd utils
+pnpm install
+
+# Work with the subrite-auth package
+cd packages/subrite-auth
+
+# Run tests
+pnpm test
+
+# Build package
+pnpm build
+
+# Run tests from monorepo root
+pnpm --filter @skavl-media/subrite-auth test
+```
+
+---
+
+---
+
+## 📚 Additional Documentation
+
+### For Contributors & Maintainers
+
+- **[ARCHITECTURE.md](./ARCHITECTURE.md)** - Deep technical architecture, design patterns, and system internals
+- **[Flow Diagrams](./src/lib/auth-flow.mmd)** - Mermaid source for system architecture diagrams
+
+### For Advanced Usage
+
+Looking for architectural insights, contribution guidelines, or need to extend the system? The Architecture Guide covers:
+
+- 🏗️ **System design philosophy** and layer responsibilities  
+- 🔄 **Authentication flow internals** with detailed decision points
+- 🧠 **Session transformation engine** patterns and extension points
+- 🔍 **Permission system implementation** and adding new content types
+- 🔧 **Token management internals** and error recovery mechanisms  
+- 🛡️ **Performance & security patterns** for production systems
+
+---
+
+**Built with ❤️ by the Skavl Media team for the subscription content ecosystem.**

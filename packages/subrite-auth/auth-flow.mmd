@@ -1,0 +1,192 @@
+---
+title: Subrite Auth System - Business Logic & Technical Architecture
+description: A comprehensive view of the subscription-based content access control system
+---
+
+flowchart TD
+    subgraph "🎯 Business Context"
+        direction TB
+        BUSINESS["<b>Subrite Auth Package</b><br/><br/>🏢 <b>Purpose:</b> Subscription-based content platform auth<br/>📋 <b>Domain:</b> Multi-tenant media/content management<br/>🔑 <b>Core Value:</b> Fine-grained access control for digital content<br/><br/>📦 <b>What users get:</b><br/>• Seamless login to content platforms<br/>• Automatic subscription-based access<br/>• Cross-tenant content permissions<br/>• Admin overrides for management"]
+    end
+
+    subgraph "🏗️ System Architecture Layers"
+        direction TB
+        
+        UI_LAYER["🖼️ <b>Presentation Layer</b><br/>React Hooks & Components<br/>• useAuth() - main auth state<br/>• useAuthCheck() - route protection<br/>• URL generators for login/logout<br/>• SessionProvider wrapper"]
+        
+        BUSINESS_LAYER["🧠 <b>Business Logic Layer</b><br/>Session Transformation & Access Control<br/>• transformSession() - core business logic<br/>• Permission checkers (packages, products, etc.)<br/>• Special access modes (admin, bot, draft)<br/>• Subscription validation"]
+        
+        AUTH_LAYER["🔐 <b>Authentication Layer</b><br/>NextAuth + Subrite Integration<br/>• OAuth 2.0 flow management<br/>• JWT token lifecycle<br/>• Refresh token handling<br/>• Error recovery & cooldowns"]
+        
+        SUBRITE_LAYER["🏢 <b>Subrite Platform Layer</b><br/>External Subscription Service<br/>• User authentication<br/>• Subscription management<br/>• Profile data & permissions<br/>• Content access definitions"]
+        
+        UI_LAYER --> BUSINESS_LAYER
+        BUSINESS_LAYER --> AUTH_LAYER  
+        AUTH_LAYER --> SUBRITE_LAYER
+    end
+
+    subgraph "🔄 Authentication Lifecycle"
+        direction TB
+        
+        USER_INTENT["👤 User Intent<br/>Access protected content"] 
+        
+        AUTH_DECISION{"🔍 Auth Status Check"}
+        USER_INTENT --> AUTH_DECISION
+        
+        AUTH_DECISION -->|"Not Authenticated"| LOGIN_FLOW["🚀 Login Flow"]
+        AUTH_DECISION -->|"Authenticated"| TOKEN_CHECK["🎫 Token Validation"]
+        AUTH_DECISION -->|"Special Mode"| SPECIAL_ACCESS["🎭 Special Access Bypass"]
+        
+        LOGIN_FLOW --> OAUTH_REDIRECT["↗️ Redirect to Subrite OAuth"]
+        OAUTH_REDIRECT --> SUBRITE_AUTH["🏢 Subrite handles authentication"]
+        SUBRITE_AUTH --> OAUTH_CALLBACK["↩️ OAuth callback with tokens"]
+        OAUTH_CALLBACK --> INITIAL_SIGNIN["🆕 Initial Sign-in Processing"]
+        
+        TOKEN_CHECK --> TOKEN_EXPIRED{"⏰ Token Expired?"}
+        TOKEN_EXPIRED -->|"Valid"| SESSION_READY["✅ Session Ready"]
+        TOKEN_EXPIRED -->|"Expired"| REFRESH_FLOW["🔄 Token Refresh Flow"]
+        TOKEN_EXPIRED -->|"Invalid"| FORCED_LOGOUT["❌ Force Logout"]
+        
+        REFRESH_FLOW --> REFRESH_SUCCESS{"🔄 Refresh Success?"}
+        REFRESH_SUCCESS -->|"Success"| SESSION_READY
+        REFRESH_SUCCESS -->|"Failure"| FAILURE_HANDLING["🚨 Failure State Management"]
+        
+        FAILURE_HANDLING --> RETRY_THRESHOLD{"🔢 Retry Threshold?"}
+        RETRY_THRESHOLD -->|"Below Threshold"| COOLDOWN["⏳ Apply Cooldown"]
+        RETRY_THRESHOLD -->|"Exceeded"| FORCED_LOGOUT
+        COOLDOWN --> TOKEN_CHECK
+        
+        SPECIAL_ACCESS --> SESSION_READY
+        INITIAL_SIGNIN --> SESSION_READY
+        SESSION_READY --> CONTENT_ACCESS["🎯 Content Access Granted"]
+    end
+
+    subgraph "🧠 Core Business Logic: Session Transformation"
+        direction TB
+        
+        RAW_SESSION["📋 Raw NextAuth Session<br/>Basic user + token data"]
+        
+        TRANSFORM_START["🔄 transformSession()"]
+        RAW_SESSION --> TRANSFORM_START
+        
+        SESSION_TYPE{"🎭 Session Type?"}
+        TRANSFORM_START --> SESSION_TYPE
+        
+        SESSION_TYPE -->|"No Session"| NULL_STATE["❌ Null State<br/>All access = false"]
+        SESSION_TYPE -->|"Googlebot"| BOT_STATE["🤖 Bot Mode<br/>All access = true<br/>(SEO optimization)"]
+        SESSION_TYPE -->|"Draft Mode"| DRAFT_STATE["📝 Preview Mode<br/>All access = true<br/>(Content preview)"]
+        SESSION_TYPE -->|"Regular User"| USER_ANALYSIS["👤 User Analysis"]
+        
+        USER_ANALYSIS --> ADMIN_CHECK{"👑 Admin User?"}
+        ADMIN_CHECK -->|"Yes"| ADMIN_STATE["👑 Admin Permissions<br/>All access = true<br/>Override all restrictions"]
+        ADMIN_CHECK -->|"No"| SUBSCRIPTION_ANALYSIS["📊 Subscription Analysis"]
+        
+        SUBSCRIPTION_ANALYSIS --> ACTIVE_SUBS["🔍 Active Subscriptions<br/>• Status = 'active'<br/>• Extract packages & products<br/>• Map content channels<br/>• Validate consent settings"]
+        
+        ACTIVE_SUBS --> ACCESS_FLAGS["🚩 Generate Access Flags<br/>• isLoggedIn<br/>• hasAccess (admin OR active subscriber)<br/>• hasLimitedAccess (logged in)<br/>• isActiveSubscriber"]
+        
+        ACCESS_FLAGS --> PERMISSION_BUILDERS["🔧 Build Permission Checkers"]
+        
+        PERMISSION_BUILDERS --> ENRICHED_SESSION["✨ Enriched Session Object<br/>• All user data & profile<br/>• Access control flags<br/>• Permission checking functions<br/>• Business rule enforcement"]
+        
+        NULL_STATE --> ENRICHED_SESSION
+        BOT_STATE --> ENRICHED_SESSION  
+        DRAFT_STATE --> ENRICHED_SESSION
+        ADMIN_STATE --> ENRICHED_SESSION
+    end
+
+    subgraph "🔍 Permission System: Content Access Control"
+        direction TB
+        
+        PERMISSION_REQUEST["🎯 Permission Check Request<br/>checkPackage(123)<br/>checkProducts([45,67,89])"]
+        
+        USER_CONTEXT["👤 User Context Analysis"]
+        PERMISSION_REQUEST --> USER_CONTEXT
+        
+        ADMIN_OVERRIDE{"👑 Admin Override?"}
+        USER_CONTEXT --> ADMIN_OVERRIDE
+        ADMIN_OVERRIDE -->|"Yes"| GRANT_ACCESS["✅ Access Granted<br/>Admin bypasses all restrictions"]
+        
+        ADMIN_OVERRIDE -->|"No"| SUBSCRIPTION_LOOKUP["📊 Subscription Data Lookup"]
+        
+        SUBSCRIPTION_LOOKUP --> CONTENT_MAPPING["🗺️ Content Permission Mapping<br/><br/>📦 <b>Packages:</b> subscription.packageId<br/>🛍️ <b>Products:</b> subscription.subscriptionProducts[]<br/>📺 <b>Channels:</b> user.contentChannels[]<br/>🎙️ <b>Podcasts:</b> user.podcasts[]<br/>✅ <b>Consents:</b> user.consents[] (status='accepted')"]
+        
+        CONTENT_MAPPING --> ACCESS_CALCULATION["🧮 Access Calculation<br/><br/>• Single ID: Direct lookup<br/>• Multiple IDs: ANY match (OR logic)<br/>• Active subscription required<br/>• Content-specific rules"]
+        
+        ACCESS_CALCULATION --> PERMISSION_RESULT["🎯 Permission Result"]
+        PERMISSION_RESULT --> GRANT_ACCESS
+        PERMISSION_RESULT --> DENY_ACCESS["❌ Access Denied<br/>No matching permissions"]
+        
+        GRANT_ACCESS --> CONTENT_DELIVERY["🎬 Content Delivered"]
+        DENY_ACCESS --> ACCESS_RESTRICTION["🚫 Access Restricted<br/>Show upgrade prompts"]
+    end
+
+    subgraph "🔧 Technical Implementation: Token Management"
+        direction TB
+        
+        TOKEN_LIFECYCLE["🎫 Token Lifecycle Management"]
+        
+        INITIAL_TOKENS["🆕 Initial Tokens<br/>From OAuth callback"]
+        LEGACY_MIGRATION["🔄 Legacy Token Migration<br/>Upgrade old token format"]
+        ACTIVE_REFRESH["♻️ Active Token Refresh<br/>Before expiration"]
+        FAILURE_RECOVERY["🚨 Failure Recovery<br/>Handle refresh errors"]
+        
+        TOKEN_LIFECYCLE --> INITIAL_TOKENS
+        TOKEN_LIFECYCLE --> LEGACY_MIGRATION
+        TOKEN_LIFECYCLE --> ACTIVE_REFRESH
+        TOKEN_LIFECYCLE --> FAILURE_RECOVERY
+        
+        INITIAL_TOKENS --> PROFILE_ENRICHMENT["👤 Profile Data Enrichment"]
+        LEGACY_MIGRATION --> PROFILE_ENRICHMENT
+        ACTIVE_REFRESH --> PROFILE_ENRICHMENT
+        
+        PROFILE_ENRICHMENT --> TOKEN_VALIDATION["✅ Token Structure Validation<br/>• Required fields present<br/>• Expiration times valid<br/>• Format compliance"]
+        
+        TOKEN_VALIDATION --> COALESCING["🔄 Request Coalescing<br/>Prevent duplicate refresh calls<br/>for same user/token"]
+        
+        COALESCING --> ERROR_HANDLING["🛡️ Error Handling<br/>• Retry mechanisms<br/>• Exponential backoff<br/>• Cooldown periods<br/>• Failure thresholds"]
+        
+        ERROR_HANDLING --> TOKEN_READY["✅ Token Ready for Use"]
+        FAILURE_RECOVERY --> ERROR_HANDLING
+    end
+
+    subgraph "📊 Data Flows & Integration Points"
+        direction LR
+        
+        FRONTEND["🖥️ Frontend App<br/>React components<br/>& hooks"] 
+        
+        NEXTAUTH["🔗 NextAuth.js<br/>Session management<br/>& OAuth flow"]
+        
+        SUBRITE_API["🌐 Subrite API<br/>User profile<br/>& subscriptions"]
+        
+        CONTENT_CMS["📚 Content System<br/>Protected content<br/>& media"]
+        
+        FRONTEND <==> NEXTAUTH
+        NEXTAUTH <==> SUBRITE_API
+        FRONTEND <==> CONTENT_CMS
+        
+        NEXTAUTH -.->|"Profile enrichment"| SUBRITE_API
+        CONTENT_CMS -.->|"Access validation"| NEXTAUTH
+    end
+
+    subgraph "🛡️ Security & Error Boundaries"
+        direction TB
+        
+        SECURITY_FEATURES["🔒 Security Features<br/><br/>🛡️ <b>Authentication Security:</b><br/>• JWT token validation<br/>• Secure cookie handling<br/>• CSRF protection via NextAuth<br/>• Origin validation for redirects<br/><br/>⚡ <b>Performance Security:</b><br/>• Request coalescing<br/>• Rate limiting on refresh<br/>• Exponential backoff<br/>• Memory leak prevention<br/><br/>🚨 <b>Error Security:</b><br/>• Graceful degradation<br/>• Fail-safe access denial<br/>• Audit trail logging<br/>• User session protection"]
+    end
+
+    %% Define custom styles
+    classDef businessLogic fill:#e3f2fd,stroke:#1976d2,stroke-width:3px,color:#000
+    classDef authFlow fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px,color:#000  
+    classDef securityFeature fill:#fff3e0,stroke:#f57c00,stroke-width:2px,color:#000
+    classDef dataFlow fill:#e8f5e8,stroke:#388e3c,stroke-width:2px,color:#000
+    classDef newFeature fill:#ffebee,stroke:#d32f2f,stroke-width:3px,color:#000
+    classDef specialAccess fill:#fce4ec,stroke:#c2185b,stroke-width:2px,color:#000
+
+    %% Apply styles
+    class TRANSFORM_START,SESSION_TYPE,USER_ANALYSIS,ENRICHED_SESSION businessLogic
+    class LOGIN_FLOW,OAUTH_REDIRECT,REFRESH_FLOW,TOKEN_CHECK authFlow
+    class SECURITY_FEATURES,ERROR_HANDLING,TOKEN_VALIDATION securityFeature
+    class FRONTEND,NEXTAUTH,SUBRITE_API,CONTENT_CMS dataFlow
+    class PERMISSION_BUILDERS,ACCESS_CALCULATION newFeature
+    class BOT_STATE,DRAFT_STATE,ADMIN_STATE specialAccess
