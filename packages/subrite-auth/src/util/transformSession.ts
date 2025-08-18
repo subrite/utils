@@ -11,6 +11,7 @@ export interface AuthData {
   isActiveSubscriber: boolean;
   checkPackage: (packageId: number) => boolean;
   checkProduct: (productId: number) => boolean;
+  checkProducts: (productIds: number[]) => boolean;
   checkChannel: (contentId: number) => boolean;
   checkPodcast: (podcastId: number) => boolean;
   checkConsent: (consentId: number) => boolean;
@@ -28,6 +29,7 @@ export function transformSession(session: Session | null): AuthData {
       session: null,
       checkPackage: (_) => false,
       checkProduct: (_) => false,
+      checkProducts: (_) => false,
       checkChannel: (_) => false,
       checkPodcast: (_) => false,
       checkConsent: (_) => false,
@@ -44,6 +46,7 @@ export function transformSession(session: Session | null): AuthData {
       session: null,
       checkPackage: (_) => true,
       checkProduct: (_) => true,
+      checkProducts: (_) => true,
       checkChannel: (_) => true,
       checkPodcast: (_) => true,
       checkConsent: (_) => true,
@@ -61,6 +64,7 @@ export function transformSession(session: Session | null): AuthData {
       session: null,
       checkPackage: (_) => true,
       checkProduct: (_) => true,
+      checkProducts: (_) => true,
       checkChannel: (_) => true,
       checkPodcast: (_) => true,
       checkConsent: (_) => true,
@@ -127,6 +131,15 @@ export function transformSession(session: Session | null): AuthData {
     return Boolean(isAdmin || access);
   };
 
+  const checkProducts = (productIds: number[]) => {
+    const userProductIds = user?.subscriptions
+      ?.map((subscription) => subscription?.subscriptionProducts?.map((product) => product.id))
+      .flat();
+    const access = productIds.some((productId) => userProductIds?.includes(productId));
+
+    return Boolean(isAdmin || access);
+  };
+
   return {
     isLoggedIn,
     user,
@@ -137,6 +150,7 @@ export function transformSession(session: Session | null): AuthData {
     isActiveSubscriber,
     checkPackage,
     checkProduct,
+    checkProducts,
     checkChannel,
     checkPodcast,
     checkConsent,

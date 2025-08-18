@@ -53,6 +53,8 @@ describe('useAuth', () => {
     expect(auth.isActiveSubscriber).toBe(true);
     expect(auth.checkPackage(1)).toBe(true);
     expect(auth.checkProduct(10)).toBe(true);
+    expect(auth.checkProducts([10, 20])).toBe(true);
+    expect(auth.checkProducts([20, 30])).toBe(false);
     expect(auth.checkChannel(99)).toBe(true);
     expect(auth.checkPodcast(7)).toBe(true);
     expect(auth.checkConsent(5)).toBe(true);
