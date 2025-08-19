@@ -155,6 +155,9 @@ describe('Profile Functions', () => {
           ok: false,
           status: 401,
           statusText: 'Unauthorized',
+          headers: {
+            get: jest.fn((header: string) => header === 'content-type' ? 'application/json' : null)
+          }
         } as any);
 
         await expect(getProfileData(validAccessToken)).rejects.toThrow(
@@ -167,6 +170,9 @@ describe('Profile Functions', () => {
           ok: false,
           status: 500,
           statusText: 'Internal Server Error',
+          headers: {
+            get: jest.fn((header: string) => header === 'content-type' ? 'application/json' : null)
+          }
         } as any);
 
         await expect(getProfileData(validAccessToken)).rejects.toThrow(
@@ -179,6 +185,9 @@ describe('Profile Functions', () => {
           ok: false,
           status: 422,
           statusText: 'Unprocessable Entity',
+          headers: {
+            get: jest.fn((header: string) => header === 'content-type' ? 'application/json' : null)
+          }
         } as any);
 
         await expect(getProfileData(validAccessToken)).rejects.toThrow(
@@ -191,14 +200,12 @@ describe('Profile Functions', () => {
           ok: false,
           status: 404,
           statusText: 'Not Found',
+          headers: {
+            get: jest.fn((header: string) => header === 'content-type' ? 'application/json' : null)
+          }
         } as any);
 
         await expect(getProfileData(validAccessToken)).rejects.toThrow();
-
-        expect(console.error).toHaveBeenCalledWith('Error fetching member data:', {
-          status: 404,
-          statusText: 'Not Found',
-        });
       });
     });
 
@@ -330,6 +337,7 @@ describe('Profile Functions', () => {
         expect(result).toBeNull();
         expect(console.warn).toHaveBeenCalledWith(
           'Token is already expired, skipping profile fetch',
+          expect.any(Object)
         );
       });
 

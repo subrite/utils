@@ -193,7 +193,7 @@ describe('getAuthConfig', () => {
 
       const refreshResult = {
         needsRefresh: false,
-        error: createMockAuthError('NETWORK_ERROR', 'Network failed'),
+        error: createMockAuthError('REFRESH_ERROR', 'Refresh failed'),
       };
 
       mockGetRefreshToken.mockResolvedValue(refreshResult);
@@ -219,7 +219,7 @@ describe('getAuthConfig', () => {
 
       const refreshResult = {
         needsRefresh: false,
-        error: createMockAuthError('NETWORK_ERROR', 'Network failed'),
+        error: createMockAuthError('REFRESH_ERROR', 'Refresh failed'),
       };
 
       mockGetRefreshToken.mockResolvedValue(refreshResult);
@@ -231,7 +231,8 @@ describe('getAuthConfig', () => {
       expect(result.user).toBeUndefined();
       expect(result.refreshFailCount).toBeUndefined();
       expect(console.warn).toHaveBeenCalledWith(
-        expect.stringContaining('Refresh failed 3 times within window'),
+        expect.stringContaining('Refresh failed 3 times within 5min window'),
+        expect.any(Object)
       );
     });
 

@@ -1,11 +1,11 @@
 import { NextAuthOptions, Session } from 'next-auth';
 import Subrite from '@subrite/next-auth-provider';
 import { getSubriteOAuthConfig, getConfig } from './config';
-import { AuthErrorHandler } from './errorHandler';
 import { logger } from './logger';
 import { handleInitialSignIn } from './handleInitialSignIn';
 import { handleLegacyMigration } from './handleLegacyMigration';
 import { handleRefreshFlow } from './handleRefreshFlow';
+import { validateTokenFormat } from './tokenFormatValidation';
 import { safeParseUrl } from '../util/safeParseUrl';
 import { getProfileDataWithRetry } from './getProfile';
 
@@ -43,7 +43,13 @@ export function getAuthConfig(options: Options = {}) {
           hasUser: !!user,
           hasAccount: !!account,
           tokenExp: token?.exp,
+          userId: (token?.user as any)?.id || (user as any)?.id,
+          email: (token?.user as any)?.email,
         });
+
+        // Validate token format
+        validateTokenFormat(token, 'jwt-callback-entry');
+
         const now = Date.now();
 
         if (account && user) {
@@ -63,12 +69,18 @@ export function getAuthConfig(options: Options = {}) {
       },
 
       session: async ({ token, session }) => {
+        const sessionVersion = 1;
+
         // Log session callback without sensitive data
         logger.debug('session callback triggered', {
           hasToken: !!token,
           hasUser: !!token?.user,
           sessionUser: !!session?.user,
-          sessionVersion: session?.sessionVersion,
+          userId: (token?.user as any)?.id,
+          tokenVersion: sessionVersion,
+          profileLastUpdated: (token?.user as any)?.profileLastUpdated,
+          accessTokenExpires: (token?.user as any)?.accessTokenExpires,
+          email: (token?.user as any)?.email,
         });
         if (!token?.user) {
           return {} as Session;
@@ -87,13 +99,22 @@ export function getAuthConfig(options: Options = {}) {
           }
         }
 
-        return {
+        const finalSession = {
           ...session,
           user: {
             ...token.user,
           },
-          sessionVersion: 1,
+          sessionVersion,
         };
+
+        // Log final session info
+        logger.debug('session created', {
+          sessionVersion: finalSession.sessionVersion,
+          userId: (finalSession.user as any)?.id,
+          hasUser: !!finalSession.user,
+        });
+
+        return finalSession;
       },
 
       async redirect({ url, baseUrl }) {
@@ -102,8 +123,15 @@ export function getAuthConfig(options: Options = {}) {
           return `${baseUrl}${url}`;
         }
 
-        const urlObj = safeParseUrl(url);
-        const subriteUrlObj = safeParseUrl(config.subriteUrl);
+        let urlObj, subriteUrlObj;
+        try {
+          urlObj = safeParseUrl(url);
+          subriteUrlObj = safeParseUrl(config.subriteUrl);
+        } catch (error) {
+          // If URL parsing fails, return baseUrl for security
+          console.error('Error parsing redirect URL:', error instanceof Error ? error.message : String(error));
+          return baseUrl;
+        }
 
         if (urlObj) {
           // Need to redirect to subrite. @todo: Must be documented.

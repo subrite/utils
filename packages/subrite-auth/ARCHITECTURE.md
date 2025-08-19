@@ -2,7 +2,7 @@
 
 **Deep technical architecture for contributors and maintainers**
 
-This document provides in-depth architectural insights, design patterns, and engineering guidance for the `@skavl-media/subrite-auth` package. 
+This document provides in-depth architectural insights, design patterns, and engineering guidance for the `@skavl-media/subrite-auth` package.
 
 > **📋 Document Scope**: This is a technical deep-dive for system understanding, contribution, and extension. For basic setup, API usage, and integration examples, see [README.md](./README.md).
 
@@ -63,17 +63,17 @@ The system is built on four distinct layers, each with specific responsibilities
 graph TD
     subgraph "🏗️ System Architecture Layers"
         direction TB
-        
+
         UI_LAYER["🖼️ <b>Presentation Layer</b><br/>React Hooks & Components<br/>• useAuth() - main auth state<br/>• useAuthCheck() - route protection<br/>• URL generators for login/logout<br/>• SessionProvider wrapper"]
-        
+
         BUSINESS_LAYER["🧠 <b>Business Logic Layer</b><br/>Session Transformation & Access Control<br/>• transformSession() - core business logic<br/>• Permission checkers (packages, products, etc.)<br/>• Special access modes (admin, bot, draft)<br/>• Subscription validation"]
-        
+
         AUTH_LAYER["🔐 <b>Authentication Layer</b><br/>NextAuth + Subrite Integration<br/>• OAuth 2.0 flow management<br/>• JWT token lifecycle<br/>• Refresh token handling<br/>• Error recovery & cooldowns"]
-        
+
         SUBRITE_LAYER["🏢 <b>Subrite Platform Layer</b><br/>External Subscription Service<br/>• User authentication<br/>• Subscription management<br/>• Profile data & permissions<br/>• Content access definitions"]
-        
+
         UI_LAYER --> BUSINESS_LAYER
-        BUSINESS_LAYER --> AUTH_LAYER  
+        BUSINESS_LAYER --> AUTH_LAYER
         AUTH_LAYER --> SUBRITE_LAYER
     end
 ```
@@ -81,24 +81,28 @@ graph TD
 ### Layer Responsibilities
 
 #### 🖼️ Presentation Layer (`/hooks`, `/components`)
+
 - **What it does**: Provides React hooks and components for client-side integration
 - **When to modify**: Adding new client-side features, changing hook APIs
 - **Key files**: `useAuth.ts`, `useAuthCheck.ts`, `SessionProvider.tsx`
 - **Developer tip**: This layer should be thin—complex logic belongs in the business layer
 
 #### 🧠 Business Logic Layer (`/util`)
+
 - **What it does**: Contains the core business rules for access control and session management
 - **When to modify**: Changing permission logic, adding new content types, modifying access rules
 - **Key files**: `transformSession.ts` (this is the most important file in the system)
 - **Developer tip**: This is where most business requirements get implemented
 
 #### 🔐 Authentication Layer (`/lib`)
+
 - **What it does**: Handles OAuth flows, token management, and integration with NextAuth.js
 - **When to modify**: Changing auth flows, token refresh logic, error handling
 - **Key files**: `getAuthConfig.ts`, `handleRefreshFlow.ts`, `getRefreshToken.ts`
 - **Developer tip**: Be very careful with changes here—authentication bugs are hard to debug
 
 #### 🏢 Subrite Platform Layer (External)
+
 - **What it does**: External service that provides user data and subscription information
 - **When to modify**: Never—this is an external dependency
 - **Integration points**: API calls in `getProfile.ts`, `getRefreshToken.ts`
@@ -114,35 +118,35 @@ Understanding the complete authentication lifecycle helps you debug issues and u
 graph TD
     subgraph "🔄 Authentication Lifecycle"
         direction TB
-        
-        USER_INTENT["👤 User Intent<br/>Access protected content"] 
-        
+
+        USER_INTENT["👤 User Intent<br/>Access protected content"]
+
         AUTH_DECISION{"🔍 Auth Status Check"}
         USER_INTENT --> AUTH_DECISION
-        
+
         AUTH_DECISION -->|"Not Authenticated"| LOGIN_FLOW["🚀 Login Flow"]
         AUTH_DECISION -->|"Authenticated"| TOKEN_CHECK["🎫 Token Validation"]
         AUTH_DECISION -->|"Special Mode"| SPECIAL_ACCESS["🎭 Special Access Bypass"]
-        
+
         LOGIN_FLOW --> OAUTH_REDIRECT["↗️ Redirect to Subrite OAuth"]
         OAUTH_REDIRECT --> SUBRITE_AUTH["🏢 Subrite handles authentication"]
         SUBRITE_AUTH --> OAUTH_CALLBACK["↩️ OAuth callback with tokens"]
         OAUTH_CALLBACK --> INITIAL_SIGNIN["🆕 Initial Sign-in Processing"]
-        
+
         TOKEN_CHECK --> TOKEN_EXPIRED{"⏰ Token Expired?"}
         TOKEN_EXPIRED -->|"Valid"| SESSION_READY["✅ Session Ready"]
         TOKEN_EXPIRED -->|"Expired"| REFRESH_FLOW["🔄 Token Refresh Flow"]
         TOKEN_EXPIRED -->|"Invalid"| FORCED_LOGOUT["❌ Force Logout"]
-        
+
         REFRESH_FLOW --> REFRESH_SUCCESS{"🔄 Refresh Success?"}
         REFRESH_SUCCESS -->|"Success"| SESSION_READY
         REFRESH_SUCCESS -->|"Failure"| FAILURE_HANDLING["🚨 Failure State Management"]
-        
+
         FAILURE_HANDLING --> RETRY_THRESHOLD{"🔢 Retry Threshold?"}
         RETRY_THRESHOLD -->|"Below Threshold"| COOLDOWN["⏳ Apply Cooldown"]
         RETRY_THRESHOLD -->|"Exceeded"| FORCED_LOGOUT
         COOLDOWN --> TOKEN_CHECK
-        
+
         SPECIAL_ACCESS --> SESSION_READY
         INITIAL_SIGNIN --> SESSION_READY
         SESSION_READY --> CONTENT_ACCESS["🎯 Content Access Granted"]
@@ -152,24 +156,28 @@ graph TD
 ### Understanding Each Phase
 
 #### 🚀 Login Flow (New Users)
+
 - **Trigger**: User clicks login button or accesses protected content
 - **Process**: NextAuth redirects to Subrite OAuth → User authenticates → OAuth callback
 - **Result**: Fresh tokens and user profile data
 - **Developer notes**: Initial sign-in always fetches fresh profile data for accuracy
 
 #### 🎫 Token Validation (Returning Users)
+
 - **Trigger**: Any request with existing session
 - **Process**: Check token expiration, validate structure
 - **Result**: Either proceed with valid session or trigger refresh
 - **Developer notes**: This happens on every request—keep it fast
 
 #### 🔄 Token Refresh Flow (Expired Tokens)
+
 - **Trigger**: Access token expired but refresh token still valid
 - **Process**: Background refresh, profile update, error handling
 - **Result**: Updated tokens or failure state
 - **Developer notes**: Complex flow with retry logic and cooldowns
 
 #### 🎭 Special Access Modes
+
 - **Googlebot**: Full access for SEO crawling
 - **Draft Mode**: Preview access for content editors
 - **Admin Override**: Bypass all restrictions
@@ -185,34 +193,34 @@ The `transformSession()` function is the **heart of the business logic**. Every 
 graph TD
     subgraph "🧠 Core Business Logic: Session Transformation"
         direction TB
-        
+
         RAW_SESSION["📋 Raw NextAuth Session<br/>Basic user + token data"]
-        
+
         TRANSFORM_START["🔄 transformSession()"]
         RAW_SESSION --> TRANSFORM_START
-        
+
         SESSION_TYPE{"🎭 Session Type?"}
         TRANSFORM_START --> SESSION_TYPE
-        
+
         SESSION_TYPE -->|"No Session"| NULL_STATE["❌ Null State<br/>All access = false"]
         SESSION_TYPE -->|"Googlebot"| BOT_STATE["🤖 Bot Mode<br/>All access = true<br/>(SEO optimization)"]
         SESSION_TYPE -->|"Draft Mode"| DRAFT_STATE["📝 Preview Mode<br/>All access = true<br/>(Content preview)"]
         SESSION_TYPE -->|"Regular User"| USER_ANALYSIS["👤 User Analysis"]
-        
+
         USER_ANALYSIS --> ADMIN_CHECK{"👑 Admin User?"}
         ADMIN_CHECK -->|"Yes"| ADMIN_STATE["👑 Admin Permissions<br/>All access = true<br/>Override all restrictions"]
         ADMIN_CHECK -->|"No"| SUBSCRIPTION_ANALYSIS["📊 Subscription Analysis"]
-        
+
         SUBSCRIPTION_ANALYSIS --> ACTIVE_SUBS["🔍 Active Subscriptions<br/>• Status = 'active'<br/>• Extract packages & products<br/>• Map content channels<br/>• Validate consent settings"]
-        
+
         ACTIVE_SUBS --> ACCESS_FLAGS["🚩 Generate Access Flags<br/>• isLoggedIn<br/>• hasAccess (admin OR active subscriber)<br/>• hasLimitedAccess (logged in)<br/>• isActiveSubscriber"]
-        
+
         ACCESS_FLAGS --> PERMISSION_BUILDERS["🔧 Build Permission Checkers"]
-        
+
         PERMISSION_BUILDERS --> ENRICHED_SESSION["✨ Enriched Session Object<br/>• All user data & profile<br/>• Access control flags<br/>• Permission checking functions<br/>• Business rule enforcement"]
-        
+
         NULL_STATE --> ENRICHED_SESSION
-        BOT_STATE --> ENRICHED_SESSION  
+        BOT_STATE --> ENRICHED_SESSION
         DRAFT_STATE --> ENRICHED_SESSION
         ADMIN_STATE --> ENRICHED_SESSION
     end
@@ -221,17 +229,28 @@ graph TD
 ### Key Decision Points
 
 #### 🎭 Session Type Detection
+
 ```typescript
 // Code location: src/util/transformSession.ts:19-68
-if (!session) return { /* null state */ };
-if (session?.googlebot) return { /* bot state */ };
-if (session?.draftMode) return { /* draft state */ };
+if (!session)
+  return {
+    /* null state */
+  };
+if (session?.googlebot)
+  return {
+    /* bot state */
+  };
+if (session?.draftMode)
+  return {
+    /* draft state */
+  };
 // Otherwise: regular user flow
 ```
 
 **Developer guidance**: This is where special access modes are handled. When adding new special modes, follow this pattern.
 
 #### 👑 Admin Detection
+
 ```typescript
 // Code location: src/util/transformSession.ts:75
 const isAdmin = adminDisabled ? false : (user?.userType?.includes('admin') ?? false);
@@ -240,6 +259,7 @@ const isAdmin = adminDisabled ? false : (user?.userType?.includes('admin') ?? fa
 **Developer guidance**: Admin override can be disabled via environment variable. This is useful for testing subscription logic without admin interference.
 
 #### 📊 Subscription Analysis
+
 ```typescript
 // Code location: src/util/transformSession.ts:76
 const isActiveSubscriber = user?.subscriptions?.some((sub) => sub.status === 'active') || false;
@@ -280,6 +300,7 @@ const checkProducts = (productIds: number[]) => {
 ```
 
 **Developer patterns**:
+
 - Always check `isAdmin` first—admins bypass all restrictions
 - Use `Boolean()` to ensure return type consistency
 - Handle missing data gracefully with optional chaining
@@ -295,26 +316,26 @@ The permission system is where business rules are enforced. Understanding this s
 graph TD
     subgraph "🔍 Permission System: Content Access Control"
         direction TB
-        
+
         PERMISSION_REQUEST["🎯 Permission Check Request<br/>checkPackage(123)<br/>checkProducts([45,67,89])"]
-        
+
         USER_CONTEXT["👤 User Context Analysis"]
         PERMISSION_REQUEST --> USER_CONTEXT
-        
+
         ADMIN_OVERRIDE{"👑 Admin Override?"}
         USER_CONTEXT --> ADMIN_OVERRIDE
         ADMIN_OVERRIDE -->|"Yes"| GRANT_ACCESS["✅ Access Granted<br/>Admin bypasses all restrictions"]
-        
+
         ADMIN_OVERRIDE -->|"No"| SUBSCRIPTION_LOOKUP["📊 Subscription Data Lookup"]
-        
+
         SUBSCRIPTION_LOOKUP --> CONTENT_MAPPING["🗺️ Content Permission Mapping<br/><br/>📦 <b>Packages:</b> subscription.packageId<br/>🛍️ <b>Products:</b> subscription.subscriptionProducts[]<br/>📺 <b>Channels:</b> user.contentChannels[]<br/>🎙️ <b>Podcasts:</b> user.podcasts[]<br/>✅ <b>Consents:</b> user.consents[] (status='accepted')"]
-        
+
         CONTENT_MAPPING --> ACCESS_CALCULATION["🧮 Access Calculation<br/><br/>• Single ID: Direct lookup<br/>• Multiple IDs: ANY match (OR logic)<br/>• Active subscription required<br/>• Content-specific rules"]
-        
+
         ACCESS_CALCULATION --> PERMISSION_RESULT["🎯 Permission Result"]
         PERMISSION_RESULT --> GRANT_ACCESS
         PERMISSION_RESULT --> DENY_ACCESS["❌ Access Denied<br/>No matching permissions"]
-        
+
         GRANT_ACCESS --> CONTENT_DELIVERY["🎬 Content Delivered"]
         DENY_ACCESS --> ACCESS_RESTRICTION["🚫 Access Restricted<br/>Show upgrade prompts"]
     end
@@ -322,13 +343,13 @@ graph TD
 
 ### Content Type Matrix
 
-| Content Type | Data Source | Business Rule | Use Case |
-|--------------|-------------|---------------|----------|
-| **Packages** | `subscription.packageId` | Must have active subscription to specific package | Subscription tiers (Basic, Premium, Enterprise) |
-| **Products** | `subscription.subscriptionProducts[]` | Any active subscription containing the product | Individual content items (articles, videos, courses) |
-| **Channels** | `user.contentChannels[]` | Direct permission assignment | Content categories (News, Sports, Entertainment) |
-| **Podcasts** | `user.podcasts[]` | Direct permission assignment | Audio content access |
-| **Consents** | `user.consents[]` with `status='accepted'` | User must have explicitly consented | GDPR compliance, marketing permissions |
+| Content Type | Data Source                                | Business Rule                                     | Use Case                                             |
+| ------------ | ------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------- |
+| **Packages** | `subscription.packageId`                   | Must have active subscription to specific package | Subscription tiers (Basic, Premium, Enterprise)      |
+| **Products** | `subscription.subscriptionProducts[]`      | Any active subscription containing the product    | Individual content items (articles, videos, courses) |
+| **Channels** | `user.contentChannels[]`                   | Direct permission assignment                      | Content categories (News, Sports, Entertainment)     |
+| **Podcasts** | `user.podcasts[]`                          | Direct permission assignment                      | Audio content access                                 |
+| **Consents** | `user.consents[]` with `status='accepted'` | User must have explicitly consented               | GDPR compliance, marketing permissions               |
 
 ### Implementation Patterns
 
@@ -337,6 +358,7 @@ graph TD
 When adding a new content type, follow this pattern:
 
 1. **Add to TypeScript interface** (`src/util/transformSession.ts:4-17`)
+
 ```typescript
 export interface AuthData {
   // ... existing fields
@@ -345,6 +367,7 @@ export interface AuthData {
 ```
 
 2. **Implement the checker function** (`src/util/transformSession.ts:100+`)
+
 ```typescript
 const checkNewContentType = (contentId: number) => {
   const access = user?.newContentType?.find((item) => {
@@ -355,6 +378,7 @@ const checkNewContentType = (contentId: number) => {
 ```
 
 3. **Add to return object** (`src/util/transformSession.ts:130+`)
+
 ```typescript
 return {
   // ... existing fields
@@ -363,6 +387,7 @@ return {
 ```
 
 4. **Handle special states** (null, googlebot, draftMode)
+
 ```typescript
 // In null state (line ~30)
 checkNewContentType: (_) => false,
@@ -395,29 +420,29 @@ Token management is one of the most complex parts of the system. Understanding t
 graph TD
     subgraph "🔧 Technical Implementation: Token Management"
         direction TB
-        
+
         TOKEN_LIFECYCLE["🎫 Token Lifecycle Management"]
-        
+
         INITIAL_TOKENS["🆕 Initial Tokens<br/>From OAuth callback"]
         LEGACY_MIGRATION["🔄 Legacy Token Migration<br/>Upgrade old token format"]
         ACTIVE_REFRESH["♻️ Active Token Refresh<br/>Before expiration"]
         FAILURE_RECOVERY["🚨 Failure Recovery<br/>Handle refresh errors"]
-        
+
         TOKEN_LIFECYCLE --> INITIAL_TOKENS
         TOKEN_LIFECYCLE --> LEGACY_MIGRATION
         TOKEN_LIFECYCLE --> ACTIVE_REFRESH
         TOKEN_LIFECYCLE --> FAILURE_RECOVERY
-        
+
         INITIAL_TOKENS --> PROFILE_ENRICHMENT["👤 Profile Data Enrichment"]
         LEGACY_MIGRATION --> PROFILE_ENRICHMENT
         ACTIVE_REFRESH --> PROFILE_ENRICHMENT
-        
+
         PROFILE_ENRICHMENT --> TOKEN_VALIDATION["✅ Token Structure Validation<br/>• Required fields present<br/>• Expiration times valid<br/>• Format compliance"]
-        
+
         TOKEN_VALIDATION --> COALESCING["🔄 Request Coalescing<br/>Prevent duplicate refresh calls<br/>for same user/token"]
-        
+
         COALESCING --> ERROR_HANDLING["🛡️ Error Handling<br/>• Retry mechanisms<br/>• Exponential backoff<br/>• Cooldown periods<br/>• Failure thresholds"]
-        
+
         ERROR_HANDLING --> TOKEN_READY["✅ Token Ready for Use"]
         FAILURE_RECOVERY --> ERROR_HANDLING
     end
@@ -426,8 +451,10 @@ graph TD
 ### Token Lifecycle Phases
 
 #### 🆕 Initial Token Processing (`handleInitialSignIn.ts`)
+
 **Trigger**: User completes OAuth flow
 **Process**:
+
 1. Validate token structure
 2. Fetch user profile data
 3. Merge tokens with profile
@@ -436,8 +463,10 @@ graph TD
 **Developer notes**: This is the "happy path" for new authentications. Profile fetch failures are handled gracefully.
 
 #### 🔄 Legacy Migration (`handleLegacyMigration.ts`)
+
 **Trigger**: Old token format detected
 **Process**:
+
 1. Convert legacy format to current structure
 2. Attempt token refresh
 3. Fetch fresh profile data
@@ -446,8 +475,10 @@ graph TD
 **Developer notes**: Provides backward compatibility. Remove this code carefully after migration period.
 
 #### ♻️ Active Refresh (`handleRefreshFlow.ts`)
+
 **Trigger**: Token expiring soon or already expired
 **Process**:
+
 1. Check if refresh is needed
 2. Coalesce concurrent requests
 3. Refresh access token
@@ -481,9 +512,9 @@ The system includes sophisticated failure handling:
 
 ```typescript
 interface JWT {
-  refreshFailCount?: number;      // How many failures so far
-  refreshFailFirstAt?: number;    // When failures started
-  refreshCooldownUntil?: number;  // When to allow next attempt
+  refreshFailCount?: number; // How many failures so far
+  refreshFailFirstAt?: number; // When failures started
+  refreshCooldownUntil?: number; // When to allow next attempt
 }
 ```
 
@@ -503,19 +534,19 @@ Understanding how this package integrates with different parts of a Next.js appl
 graph LR
     subgraph "📊 Data Flows & Integration Points"
         direction LR
-        
-        FRONTEND["🖥️ Frontend App<br/>React components<br/>& hooks"] 
-        
+
+        FRONTEND["🖥️ Frontend App<br/>React components<br/>& hooks"]
+
         NEXTAUTH["🔗 NextAuth.js<br/>Session management<br/>& OAuth flow"]
-        
+
         SUBRITE_API["🌐 Subrite API<br/>User profile<br/>& subscriptions"]
-        
+
         CONTENT_CMS["📚 Content System<br/>Protected content<br/>& media"]
-        
+
         FRONTEND <==> NEXTAUTH
         NEXTAUTH <==> SUBRITE_API
         FRONTEND <==> CONTENT_CMS
-        
+
         NEXTAUTH -.->|"Profile enrichment"| SUBRITE_API
         CONTENT_CMS -.->|"Access validation"| NEXTAUTH
     end
@@ -526,7 +557,7 @@ graph LR
 The system provides clean abstractions at each layer:
 
 - **Presentation**: Hooks abstract session complexity from components
-- **Business Logic**: `transformSession()` centralizes all business rules  
+- **Business Logic**: `transformSession()` centralizes all business rules
 - **Authentication**: NextAuth integration handles OAuth complexity
 - **External API**: Graceful handling of Subrite platform dependencies
 
@@ -542,7 +573,7 @@ Security considerations and error handling patterns that every developer should 
 graph TD
     subgraph "🛡️ Security & Error Boundaries"
         direction TB
-        
+
         SECURITY_FEATURES["🔒 Security Features<br/><br/>🛡️ <b>Authentication Security:</b><br/>• JWT token validation<br/>• Secure cookie handling<br/>• CSRF protection via NextAuth<br/>• Origin validation for redirects<br/><br/>⚡ <b>Performance Security:</b><br/>• Request coalescing<br/>• Rate limiting on refresh<br/>• Exponential backoff<br/>• Memory leak prevention<br/><br/>🚨 <b>Error Security:</b><br/>• Graceful degradation<br/>• Fail-safe access denial<br/>• Audit trail logging<br/>• User session protection"]
     end
 ```
@@ -550,6 +581,7 @@ graph TD
 ### Security Principles
 
 #### 🔒 Fail-Safe Defaults
+
 ```typescript
 // Always default to no access
 const checkProduct = (productId: number) => {
@@ -564,6 +596,7 @@ const checkProduct = (productId: number) => {
 ```
 
 #### 🛡️ Input Validation
+
 ```typescript
 // Validate token structure before use
 const validation = validateTokenStructure(user);
@@ -574,6 +607,7 @@ if (!validation.valid) {
 ```
 
 #### 🚨 Error Boundaries
+
 ```typescript
 // Graceful error handling with fallbacks
 try {
@@ -591,16 +625,19 @@ try {
 ### Error Handling Patterns
 
 #### Network Errors
+
 - **Retry with exponential backoff**
 - **Fallback to cached data**
 - **User-friendly error messages**
 
 #### Token Errors
+
 - **Graceful degradation to limited access**
 - **Automatic refresh attempts**
 - **Forced logout only as last resort**
 
 #### API Errors
+
 - **Distinguish between temporary and permanent failures**
 - **Log sufficient detail for debugging**
 - **Maintain user session when possible**
@@ -614,6 +651,7 @@ Practical guidelines for working with this codebase effectively.
 ### Code Organization Principles
 
 #### File Structure
+
 ```
 src/
 ├── lib/           # Authentication layer (NextAuth integration)
@@ -624,6 +662,7 @@ src/
 ```
 
 #### Import Patterns
+
 ```typescript
 // Good: Import from specific modules
 import { useAuth } from '@skavl-media/subrite-auth/hooks';
@@ -636,16 +675,19 @@ import { useAuth, getServerAuth } from '@skavl-media/subrite-auth';
 ### Testing Strategies
 
 #### Unit Testing
+
 - **Focus on business logic** (`transformSession.ts`)
 - **Mock external dependencies** (Subrite API calls)
 - **Test edge cases** (null sessions, expired tokens, API failures)
 
 #### Integration Testing
+
 - **Test complete auth flows** (login → access check → content delivery)
 - **Verify token refresh behavior**
 - **Test special access modes** (admin, googlebot, draft)
 
 #### Example Test Structure
+
 ```typescript
 describe('transformSession', () => {
   it('grants admin access for admin users', () => {
@@ -658,10 +700,10 @@ describe('transformSession', () => {
   it('respects subscription-based access for regular users', () => {
     const session = createMockSession({
       userType: 'member',
-      subscriptions: [{ status: 'active', subscriptionProducts: [{ id: 123 }] }]
+      subscriptions: [{ status: 'active', subscriptionProducts: [{ id: 123 }] }],
     });
     const result = transformSession(session);
-    expect(result.checkProduct(123)).toBe(true);  // Has access
+    expect(result.checkProduct(123)).toBe(true); // Has access
     expect(result.checkProduct(456)).toBe(false); // No access
   });
 });
@@ -672,21 +714,25 @@ describe('transformSession', () => {
 #### Common Issues and Solutions
 
 **🐛 "Permission denied" but user has subscription**
+
 - Check subscription `status === 'active'`
 - Verify product IDs match exactly
 - Check if admin override is disabled
 
 **🐛 "Token refresh loops"**
+
 - Check environment variables (especially `NEXT_PUBLIC_NEXTAUTH_URL`)
 - Verify Subrite API connectivity
 - Look for request coalescing issues
 
 **🐛 "Session not found"**
+
 - Ensure `SessionContextProviders` wraps your app
 - Check server-side session hydration
 - Verify NextAuth configuration
 
 #### Debug Mode
+
 ```env
 AUTH_DEBUG="true"
 AUTH_LOG_LEVEL="debug"
@@ -695,6 +741,7 @@ AUTH_LOG_LEVEL="debug"
 Enable detailed logging to understand auth flow execution.
 
 #### Useful Debug Commands
+
 ```typescript
 // Check current session state
 console.log('Auth state:', useAuth());
@@ -711,16 +758,19 @@ console.log('Token expired:', isTokenExpired(user.accessToken, user.accessTokenE
 ### Performance Considerations
 
 #### Request Optimization
+
 - **Use request coalescing** for concurrent refresh requests
 - **Cache profile data** with appropriate TTL
 - **Minimize token validation overhead**
 
 #### Bundle Size
+
 - **Use selective imports** to avoid pulling in unused code
 - **Server-side code** should not be bundled with client code
 - **Tree-shaking friendly** exports
 
 #### Memory Management
+
 - **Clean up failed request states**
 - **Avoid memory leaks** in long-running processes
 - **Monitor token refresh frequency**
@@ -740,6 +790,7 @@ This architecture guide provides the foundation for understanding and working wi
 The system is designed to be extensible and maintainable. When adding new features, follow the established patterns and maintain the separation of concerns between the different architectural layers.
 
 For additional resources, refer to:
+
 - [README.md](./README.md) - Setup and basic usage
 - [Architecture Flow Diagram](./src/lib/auth-flow.mmd) - Detailed mermaid diagrams
 - [Source Code](./src/) - Implementation details

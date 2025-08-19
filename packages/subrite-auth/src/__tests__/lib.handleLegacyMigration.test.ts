@@ -7,14 +7,19 @@ jest.mock('../lib/getProfile', () => ({
 jest.mock('../lib/getRefreshToken', () => ({
   getRefreshToken: jest.fn(),
 }));
+jest.mock('../lib/tokenFormatValidation', () => ({
+  validateMigratedToken: jest.fn(),
+}));
 
 import { getProfileDataWithRetry } from '../lib/getProfile';
 import { getRefreshToken } from '../lib/getRefreshToken';
+import { validateMigratedToken } from '../lib/tokenFormatValidation';
 
 const mockGetProfile = getProfileDataWithRetry as jest.MockedFunction<
   typeof getProfileDataWithRetry
 >;
 const mockGetRefresh = getRefreshToken as jest.MockedFunction<typeof getRefreshToken>;
+const mockValidateMigratedToken = validateMigratedToken as jest.MockedFunction<typeof validateMigratedToken>;
 
 describe('handleLegacyMigration', () => {
   beforeEach(() => {
@@ -37,6 +42,7 @@ describe('handleLegacyMigration', () => {
     } as any;
     mockGetRefresh.mockResolvedValue(refreshed);
     mockGetProfile.mockResolvedValue({ email: 'updated@example.com' } as any);
+    mockValidateMigratedToken.mockReturnValue(true);
 
     const result = await handleLegacyMigration(legacy);
     expect((result as any).data).toBeUndefined();

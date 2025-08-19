@@ -146,6 +146,10 @@ export async function getRefreshToken(token: JWT): Promise<RefreshTokenResult> {
     .refreshCooldownUntil;
   if (!canAttemptRefresh(tokenCooldownUntil)) {
     // Still in cooldown period, skip refresh
+    logger.debug('Refresh skipped due to cooldown', {
+      cooldownUntil: tokenCooldownUntil ? new Date(tokenCooldownUntil).toISOString() : undefined,
+      remainingMs: tokenCooldownUntil ? tokenCooldownUntil - Date.now() : 0,
+    });
     return { needsRefresh: false };
   }
 

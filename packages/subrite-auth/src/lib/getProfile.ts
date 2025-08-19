@@ -42,11 +42,32 @@ export async function getProfileData(accessToken: string) {
   }
 
   if (!result.ok) {
+    // Get response headers for additional debug info (safe to log)
+    const responseHeaders = {
+      'content-type': result.headers.get('content-type'),
+      'www-authenticate': result.headers.get('www-authenticate'),
+    };
+    
     // Don't log potentially sensitive response data
     logger.error('Error fetching member data:', {
       status: result.status,
       statusText: result.statusText,
+      headers: responseHeaders,
+      url: result.url,
     });
+
+    // For 401, try to get more specific error info from response
+    if (result.status === 401) {
+      try {
+        const errorText = await result.text();
+        logger.error('401 Error details:', {
+          responseBody: errorText.length > 200 ? errorText.substring(0, 200) + '...' : errorText,
+          tokenHash: createHash('sha256').update(accessToken.slice(0, 10)).digest('hex').slice(0, 8),
+        });
+      } catch (e) {
+        logger.warn('Could not read 401 error response body');
+      }
+    }
 
     // Handle specific error codes with proper error types
     let error: Error;
@@ -123,9 +144,20 @@ export async function getProfileDataWithRetry(
 
   // Don't attempt if token is already expired
   if (isTokenExpired(accessTokenExpires, 0)) {
-    logger.warn('Token is already expired, skipping profile fetch');
+    logger.warn('Token is already expired, skipping profile fetch', {
+      accessTokenExpires,
+      currentTime: Date.now(),
+      expiresAt: new Date(accessTokenExpires).toISOString(),
+    });
     return null;
   }
+
+  // Log token info for debugging
+  logger.debug('Attempting profile fetch', {
+    tokenExpiresAt: new Date(accessTokenExpires).toISOString(),
+    tokenHash: createHash('sha256').update(accessToken.slice(0, 10)).digest('hex').slice(0, 8),
+    timeUntilExpiry: Math.floor((accessTokenExpires - Date.now()) / 1000 / 60),
+  });
 
   let retries = 0;
   let lastError: Error | null = null;

@@ -5,6 +5,7 @@ import { getProfileDataWithRetry } from './getProfile';
 import { withFailState } from './jwtFailState';
 import { AuthErrorHandler } from './errorHandler';
 import { logger } from './logger';
+import { validateMigratedToken } from './tokenFormatValidation';
 
 export async function handleLegacyMigration(token: JWT): Promise<JWT> {
   const legacy = (
@@ -18,7 +19,7 @@ export async function handleLegacyMigration(token: JWT): Promise<JWT> {
   const migratedUser = {
     accessToken: legacy.accessToken,
     refreshToken: legacy.refreshToken,
-    accessTokenExpires: legacy.accessTokenExpires,
+    accessTokenExpires: legacy.accessTokenExpires * 1000, // Convert seconds to milliseconds
   } as SubriteUser;
 
   try {
@@ -33,7 +34,7 @@ export async function handleLegacyMigration(token: JWT): Promise<JWT> {
     const newToken = { ...token } as JWT & { data?: unknown };
     delete newToken.data;
 
-    return withFailState({
+    const migratedToken = withFailState({
       ...newToken,
       user: {
         ...userToUse,
@@ -42,6 +43,18 @@ export async function handleLegacyMigration(token: JWT): Promise<JWT> {
       } as any,
       refreshCooldownUntil: refreshResult.refreshCooldownUntil,
     });
+
+    // Validate the migrated token format
+    if (!validateMigratedToken(migratedToken)) {
+      throw new Error('Token migration validation failed');
+    }
+
+    logger.debug('Legacy token successfully migrated and validated', {
+      userId: (migratedToken.user as any)?.id,
+      tokenVersion: (migratedToken.user as any)?.tokenVersion,
+    });
+
+    return migratedToken;
   } catch (err) {
     const authError = AuthErrorHandler.handle(err, { action: 'legacyTokenMigration' });
     logger.error('Failed to migrate legacy token, clearing JWT:', authError.message);

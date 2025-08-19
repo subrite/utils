@@ -27,7 +27,7 @@ describe('Config Utility', () => {
         subriteApiUrl: 'https://api.test.subrite.com',
         sessionUpdateAge: 7200, // 2 hours default (updated)
         sessionMaxAge: 604800, // 7 days default (updated)
-        jwtMaxAge: 86400, // 24 hours default (updated)
+        jwtMaxAge: 691200, // 8 days default (updated)
         refreshFailThreshold: 2,
         refreshFailWindowMs: 300000, // 5 minutes default (updated)
         refreshFailureCooldownMs: 15000, // 15 seconds default (updated)
@@ -76,7 +76,7 @@ describe('Config Utility', () => {
 
       expect(config.sessionUpdateAge).toBe(7200);
       expect(config.sessionMaxAge).toBe(604800);
-      expect(config.jwtMaxAge).toBe(43200);
+      expect(config.jwtMaxAge).toBe(691200);
       expect(config.refreshAheadMinutes).toBe(5);
     });
 
@@ -92,7 +92,7 @@ describe('Config Utility', () => {
       expect(config.refreshFailThreshold).toBe(2); // Default
       expect(config.refreshAheadMinutes).toBe(15); // Default (updated)
       expect(console.warn).toHaveBeenCalledWith(
-        expect.stringContaining('AUTH_SESSION_UPDATE_AGE value 30 is below minimum 60'),
+        expect.stringContaining('AUTH_SESSION_UPDATE_AGE value 30 is below minimum 900'),
       );
     });
 

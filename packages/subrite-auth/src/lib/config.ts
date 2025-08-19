@@ -147,20 +147,20 @@ function loadConfig(): AuthConfig {
       // NextAuth Configuration with defaults
       // LEVERAGING: 1-year Subrite refresh tokens allow longer session windows
       // JWT allows multiple 4h access token refreshes, session lasts a full work week
-      sessionUpdateAge: parseNumberEnv('AUTH_SESSION_UPDATE_AGE', 2 * 60 * 60, { min: 60 }), // 2 hours, min 1 minute
-      sessionMaxAge: parseNumberEnv('AUTH_SESSION_MAX_AGE', 7 * 24 * 60 * 60, { min: 3600 }), // 7 days, min 1 hour
-      jwtMaxAge: parseNumberEnv('AUTH_JWT_MAX_AGE', 24 * 60 * 60, { min: 300 }), // 24 hours (6 token refreshes), min 5 minutes
+      sessionUpdateAge: parseNumberEnv('AUTH_SESSION_UPDATE_AGE', 2 * 60 * 60, { min: 15 * 60 }), // 2 hours, min 15 minutes
+      sessionMaxAge: parseNumberEnv('AUTH_SESSION_MAX_AGE', 7 * 24 * 60 * 60, { min: 24 * 60 * 60 }), // 7 days, min 24 hours
+      jwtMaxAge: parseNumberEnv('AUTH_JWT_MAX_AGE', 8 * 24 * 60 * 60, { min: 24 * 60 * 60 }), // 8 days (longer than 7-day session), min 24 hours
       refreshFailThreshold: parseNumberEnv('AUTH_REFRESH_FAIL_THRESHOLD', 2, { min: 1, max: 10 }),
       refreshFailWindowMs: parseNumberEnv('AUTH_REFRESH_FAIL_WINDOW_MS', 5 * 60 * 1000, {
-        min: 60000,
-      }), // 5 minutes, min 1 minute
+        min: 2 * 60 * 1000,
+      }), // 5 minutes, min 2 minutes
 
       // Subrite Specific Settings
       refreshFailureCooldownMs: parseNumberEnv('SUBRITE_REFRESH_FAILURE_COOLDOWN_MS', 15_000, {
-        min: 1000,
-      }), // 15 seconds, min 1 second
+        min: 5000,
+      }), // 15 seconds, min 5 seconds
       refreshAheadMinutes: parseNumberEnv('SUBRITE_REFRESH_AHEAD_MINUTES', 15, { min: 5, max: 60 }), // 15 minutes, max 60 minutes
-      profileInfoRevalidate: parseNumberEnv('SUBRITE_PROFILE_INFO_REVALIDATE', 60, { min: 0 }), // 60 seconds, min 0
+      profileInfoRevalidate: parseNumberEnv('SUBRITE_PROFILE_INFO_REVALIDATE', 60, { min: 30 }), // 60 seconds, min 30 seconds
 
       // Debug and Logging
       authDebug: parseBooleanEnv('AUTH_DEBUG', false),

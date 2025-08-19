@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
-import { getRefreshToken, type RefreshTokenResult, setShouldCoalesce } from '../lib/getRefreshToken';
+import {
+  getRefreshToken,
+  type RefreshTokenResult,
+  setShouldCoalesce,
+} from '../lib/getRefreshToken';
 import { JWT } from 'next-auth/jwt';
 import { clearConfigCache } from '../lib/config';
 
@@ -583,7 +587,7 @@ describe('getRefreshToken', () => {
           accessTokenExpires: mockNow + 5 * 60 * 1000,
         };
         const userB = {
-          id: 'user-b', 
+          id: 'user-b',
           accessToken: 'same-token-123', // Same access token!
           refreshToken: 'different-refresh-b', // But different refresh token
           accessTokenExpires: mockNow + 5 * 60 * 1000,
@@ -608,7 +612,6 @@ describe('getRefreshToken', () => {
           getRefreshToken({ user: userA } as JWT),
           getRefreshToken({ user: userB } as JWT),
         ]);
-
 
         // Both should succeed with their own tokens (not coalesced)
         expect(resultA.needsRefresh).toBe(true);
@@ -666,14 +669,12 @@ describe('getRefreshToken', () => {
         mockRefreshAccessToken.mockResolvedValue(refreshResponse);
 
         // Make multiple concurrent calls for same user
-        const promises = Array.from({ length: 5 }, () =>
-          getRefreshToken({ user } as JWT)
-        );
+        const promises = Array.from({ length: 5 }, () => getRefreshToken({ user } as JWT));
         const results = await Promise.all(promises);
 
         // All should get the same result (coalesced)
-        expect(results.every(r => r.needsRefresh === true)).toBe(true);
-        expect(results.every(r => r.user?.accessToken === 'new-token')).toBe(true);
+        expect(results.every((r) => r.needsRefresh === true)).toBe(true);
+        expect(results.every((r) => r.user?.accessToken === 'new-token')).toBe(true);
         expect(mockRefreshAccessToken).toHaveBeenCalledTimes(1); // Only one actual call
       });
     });
@@ -701,9 +702,7 @@ describe('getRefreshToken', () => {
         mockRefreshAccessToken.mockRejectedValue(networkError);
 
         // Make multiple concurrent calls that will be coalesced
-        const promises = Array.from({ length: 3 }, () =>
-          getRefreshToken({ user } as JWT)
-        );
+        const promises = Array.from({ length: 3 }, () => getRefreshToken({ user } as JWT));
         const results = await Promise.all(promises);
 
         // All should get RefreshTokenResult format, not thrown errors
@@ -723,7 +722,7 @@ describe('getRefreshToken', () => {
         const user = {
           id: 'test-user',
           accessToken: 'token-123',
-          refreshToken: 'refresh-123',  
+          refreshToken: 'refresh-123',
           accessTokenExpires: mockNow + 5 * 60 * 1000,
         };
 
@@ -742,7 +741,7 @@ describe('getRefreshToken', () => {
         // Both should have same error format
         expect(directResult).toHaveProperty('needsRefresh', false);
         expect(directResult).toHaveProperty('error');
-        expect(coalescedResult).toHaveProperty('needsRefresh', false); 
+        expect(coalescedResult).toHaveProperty('needsRefresh', false);
         expect(coalescedResult).toHaveProperty('error');
         expect(directResult.error?.code).toBe(coalescedResult.error?.code);
       });
@@ -779,7 +778,7 @@ describe('getRefreshToken', () => {
 
       it('should clean up map entries after failed refresh', async () => {
         const user = {
-          id: 'test-user', 
+          id: 'test-user',
           accessToken: 'token-123',
           refreshToken: 'refresh-123',
           accessTokenExpires: mockNow + 5 * 60 * 1000,
@@ -819,7 +818,7 @@ describe('getRefreshToken', () => {
       it('should handle rapid consecutive calls without memory leaks', async () => {
         const user = {
           id: 'test-user',
-          accessToken: 'token-123', 
+          accessToken: 'token-123',
           refreshToken: 'refresh-123',
           accessTokenExpires: mockNow + 5 * 60 * 1000,
         };

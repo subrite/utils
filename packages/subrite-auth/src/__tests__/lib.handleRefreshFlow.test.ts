@@ -94,7 +94,7 @@ describe('handleRefreshFlow', () => {
     };
     mockGetRefresh.mockResolvedValue({
       needsRefresh: false,
-      error: { code: 'NETWORK_ERROR' },
+      error: { code: 'REFRESH_ERROR' },
     } as any);
 
     const result = await handleRefreshFlow(token, Date.now(), cfg({ refreshFailThreshold: 2 }));

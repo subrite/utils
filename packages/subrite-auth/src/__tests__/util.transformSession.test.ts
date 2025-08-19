@@ -60,7 +60,9 @@ describe('transformSession', () => {
     const session: any = {
       user: {
         userType: 'member',
-        subscriptions: [{ status: 'active', packageId: 1, subscriptionProducts: [{ id: 10 }, { id: 15 }] }],
+        subscriptions: [
+          { status: 'active', packageId: 1, subscriptionProducts: [{ id: 10 }, { id: 15 }] },
+        ],
         contentChannels: [{ id: 99 }],
         podcasts: [{ id: 7 }],
         consents: [{ id: 5, consentStatus: 'accepted' }],

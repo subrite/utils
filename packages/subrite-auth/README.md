@@ -16,7 +16,7 @@ A **subscription-based content access control system** for Next.js applications.
 
 - 🔐 **NextAuth.js + Subrite integration** with automatic token refresh
 - 🛡️ **Subscription-based permissions** for packages, products, channels, podcasts
-- ⚡ **React hooks** for client-side and **utilities** for server-side integration  
+- ⚡ **React hooks** for client-side and **utilities** for server-side integration
 - 🎭 **Special access modes** for admins, SEO bots, and content preview
 - 🔧 **Production-ready** with error handling, caching, and performance optimizations
 
@@ -589,11 +589,11 @@ pnpm --filter @skavl-media/subrite-auth test
 
 Looking for architectural insights, contribution guidelines, or need to extend the system? The Architecture Guide covers:
 
-- 🏗️ **System design philosophy** and layer responsibilities  
+- 🏗️ **System design philosophy** and layer responsibilities
 - 🔄 **Authentication flow internals** with detailed decision points
 - 🧠 **Session transformation engine** patterns and extension points
 - 🔍 **Permission system implementation** and adding new content types
-- 🔧 **Token management internals** and error recovery mechanisms  
+- 🔧 **Token management internals** and error recovery mechanisms
 - 🛡️ **Performance & security patterns** for production systems
 
 ---

@@ -32,7 +32,23 @@ export async function handleRefreshFlow(token: JWT, now: number, config: AuthCon
     }
 
     if (refreshResult.error) {
+      // CONFIG_ERROR and NETWORK_ERROR shouldn't count against failure threshold
+      // as they're not user auth issues
       if (refreshResult.error.code === 'CONFIG_ERROR') {
+        logger.debug('Refresh failed due to config error, not counting as auth failure', {
+          errorCode: refreshResult.error.code,
+          errorMessage: refreshResult.error.message,
+        });
+        return refreshResult.refreshCooldownUntil
+          ? { ...token, refreshCooldownUntil: refreshResult.refreshCooldownUntil }
+          : token;
+      }
+      
+      if (refreshResult.error.code === 'NETWORK_ERROR') {
+        logger.debug('Refresh failed due to network error, not counting as auth failure', {
+          errorCode: refreshResult.error.code,
+          errorMessage: refreshResult.error.message,
+        });
         return refreshResult.refreshCooldownUntil
           ? { ...token, refreshCooldownUntil: refreshResult.refreshCooldownUntil }
           : token;
@@ -40,10 +56,27 @@ export async function handleRefreshFlow(token: JWT, now: number, config: AuthCon
 
       const newToken = bumpFailState(token, now, config.refreshFailWindowMs) as JWT & {
         refreshFailCount?: number;
+        refreshFailFirstAt?: number;
       };
       const count = newToken.refreshFailCount ?? 0;
+      const firstFailAt = newToken.refreshFailFirstAt ?? now;
+      
+      logger.debug('Refresh failure state updated', {
+        failCount: count,
+        threshold: config.refreshFailThreshold,
+        windowMs: config.refreshFailWindowMs,
+        firstFailAt: new Date(firstFailAt).toISOString(),
+        timeInWindow: now - firstFailAt,
+        errorCode: refreshResult.error?.code,
+        errorMessage: refreshResult.error?.message,
+      });
+      
       if (count >= config.refreshFailThreshold) {
-        logger.warn(`Refresh failed ${count} times within window; clearing JWT to force sign-out`);
+        logger.warn(`Refresh failed ${count} times within ${Math.floor(config.refreshFailWindowMs / 60000)}min window; clearing JWT to force sign-out`, {
+          firstFailAt: new Date(firstFailAt).toISOString(),
+          timeInWindow: Math.floor((now - firstFailAt) / 1000),
+          errorCode: refreshResult.error?.code,
+        });
         // Inline clearJwt to avoid import cycles
         const cleanToken = { ...newToken } as any;
         delete cleanToken.user;
