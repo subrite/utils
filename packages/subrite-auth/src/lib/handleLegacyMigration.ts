@@ -15,34 +15,55 @@ export async function handleLegacyMigration(token: JWT): Promise<JWT> {
   ).data;
   if (!legacy) return token;
 
+  // Validate that legacy token has required fields
+  if (!legacy.accessToken || !legacy.refreshToken) {
+    logger.error('Legacy token missing required fields', {
+      hasAccessToken: !!legacy.accessToken,
+      hasRefreshToken: !!legacy.refreshToken,
+    });
+    throw new Error('Legacy token is malformed - missing access or refresh token');
+  }
+
   logger.debug('legacy token found, migrating to new format');
-  
+
   // Use detectTokenFormat to determine the correct timestamp format
   const tokenInfo = detectTokenFormat(token);
   let accessTokenExpires: number;
-  
-  if (tokenInfo.timestampFormat === 'seconds') {
+
+  // Check if accessTokenExpires exists and is a valid number
+  if (
+    typeof legacy.accessTokenExpires !== 'number' ||
+    !Number.isFinite(legacy.accessTokenExpires)
+  ) {
+    // Missing or invalid timestamp - use a reasonable default (4 hours from now)
+    accessTokenExpires = Date.now() + 4 * 60 * 60 * 1000;
+    logger.warn('Legacy token has invalid or missing timestamp, using 4-hour default', {
+      original: legacy.accessTokenExpires,
+      default: accessTokenExpires,
+      detectedFormat: tokenInfo.timestampFormat,
+    });
+  } else if (tokenInfo.timestampFormat === 'seconds') {
     accessTokenExpires = legacy.accessTokenExpires * 1000; // Convert to milliseconds
     logger.debug('Converting legacy token timestamp from seconds to milliseconds', {
       original: legacy.accessTokenExpires,
-      converted: accessTokenExpires
+      converted: accessTokenExpires,
     });
   } else if (tokenInfo.timestampFormat === 'milliseconds') {
     // Timestamp is already in milliseconds
     accessTokenExpires = legacy.accessTokenExpires;
     logger.debug('Legacy token timestamp already in milliseconds', {
-      timestamp: accessTokenExpires
+      timestamp: accessTokenExpires,
     });
   } else {
-    // Invalid timestamp - use a reasonable default (4 hours from now)
-    accessTokenExpires = Date.now() + (4 * 60 * 60 * 1000);
-    logger.warn('Legacy token has invalid timestamp, using 4-hour default', {
+    // Invalid timestamp format but number exists - use a reasonable default (4 hours from now)
+    accessTokenExpires = Date.now() + 4 * 60 * 60 * 1000;
+    logger.warn('Legacy token has unrecognized timestamp format, using 4-hour default', {
       original: legacy.accessTokenExpires,
       default: accessTokenExpires,
-      detectedFormat: tokenInfo.timestampFormat
+      detectedFormat: tokenInfo.timestampFormat,
     });
   }
-  
+
   const migratedUser = {
     accessToken: legacy.accessToken,
     refreshToken: legacy.refreshToken,
@@ -61,11 +82,17 @@ export async function handleLegacyMigration(token: JWT): Promise<JWT> {
     const newToken = { ...token } as JWT & { data?: unknown };
     delete newToken.data;
 
+    // Preserve any existing user data from the original token
+    const existingUser = (token as any).user || {};
+
     const migratedToken = withFailState({
       ...newToken,
       user: {
-        ...userToUse,
-        ...(member ?? {}),
+        ...existingUser, // Start with any existing user data
+        ...userToUse, // Add token-related fields (accessToken, etc.)
+        // Only spread member data if profile fetch was successful
+        // This preserves any existing user data when profile fetch fails
+        ...(member || {}),
         tokenVersion: 1,
       } as any,
       refreshCooldownUntil: refreshResult.refreshCooldownUntil,
