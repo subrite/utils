@@ -46,11 +46,12 @@ export function detectTokenFormat(token: JWT): TokenFormatInfo {
     const now = Date.now();
     const nowSeconds = Math.floor(now / 1000);
     
-    // If the timestamp is close to current time in seconds, it's likely seconds
-    // If it's close to current time in milliseconds, it's likely milliseconds
-    if (Math.abs(accessTokenExpires - nowSeconds) < 365 * 24 * 60 * 60) {
+    // Check if timestamp is in a reasonable range for seconds (after 2000, before 2100)
+    // Unix timestamp for Jan 1, 2000: 946684800
+    // Unix timestamp for Jan 1, 2100: 4102444800
+    if (accessTokenExpires >= 946684800 && accessTokenExpires <= 4102444800) {
       timestampFormat = 'seconds';
-    } else if (Math.abs(accessTokenExpires - now) < 365 * 24 * 60 * 60 * 1000) {
+    } else if (accessTokenExpires >= 946684800000 && accessTokenExpires <= 4102444800000) {
       timestampFormat = 'milliseconds';
     } else {
       timestampFormat = 'invalid';
