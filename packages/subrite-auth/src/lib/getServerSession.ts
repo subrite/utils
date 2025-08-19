@@ -36,7 +36,7 @@ async function uncachedGetServerSession(): Promise<Session | null> {
         const appSession = await createAppSession(headersMap);
         return appSession;
       } catch (e) {
-        if (authDebug) logger.debug('app session creation failed', e);
+        if (authDebug) logger.debug('app session creation failed, probably not logged in', e);
         // Do not fall back to cookie session for in-app requests
         return null;
       }
