@@ -1,5 +1,5 @@
 import { NextAuthOptions, Session } from 'next-auth';
-import Subrite from '@subrite/next-auth-provider';
+import Subrite, { SubriteConfig } from '@subrite/next-auth-provider';
 import { getSubriteOAuthConfig, getConfig } from './config';
 import { logger } from './logger';
 import { handleInitialSignIn } from './handleInitialSignIn';
@@ -21,7 +21,9 @@ export function getAuthConfig(options: Options = {}) {
   const { extraProviders = [] } = options;
   const config = getConfig();
 
-  const subrite = Subrite(getSubriteOAuthConfig());
+  const subrite = Subrite({
+    ...getSubriteOAuthConfig(),
+  });
   const providers = [subrite, ...extraProviders];
 
   return {

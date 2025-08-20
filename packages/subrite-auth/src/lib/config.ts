@@ -1,3 +1,4 @@
+import { SubriteConfig } from '@subrite/next-auth-provider';
 import { AuthErrorHandler } from './errorHandler';
 
 /**
@@ -228,12 +229,15 @@ export function clearConfigCache(): void {
 /**
  * Get Subrite OAuth configuration for the provider
  */
-export function getSubriteOAuthConfig() {
+export function getSubriteOAuthConfig(): SubriteConfig {
   const config = getConfig();
   return {
     clientId: config.subriteClientId,
     clientSecret: config.subriteClientSecret,
     subriteUrl: config.subriteUrl,
+    client: {
+      token_endpoint_auth_method: 'client_secret_post',
+    },
   };
 }
 
