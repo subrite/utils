@@ -49,11 +49,21 @@ export function detectTokenFormat(token: JWT): TokenFormatInfo {
     // Check if timestamp is in a reasonable range for seconds (after 2000, before 2100)
     // Unix timestamp for Jan 1, 2000: 946684800
     // Unix timestamp for Jan 1, 2100: 4102444800
-    if (accessTokenExpires >= 946684800 && accessTokenExpires <= 4102444800) {
+    
+    // First check if it's definitely milliseconds (too large to be seconds)
+    if (accessTokenExpires > 4102444800) {
+      // Must be milliseconds (or invalid if too large)
+      if (accessTokenExpires <= 4102444800000) {
+        timestampFormat = 'milliseconds';
+      } else {
+        timestampFormat = 'invalid';
+        issues.push(`Access token expiry timestamp appears invalid: ${accessTokenExpires}`);
+      }
+    } else if (accessTokenExpires >= 946684800) {
+      // Could be seconds - this is the expected format for legacy tokens
       timestampFormat = 'seconds';
-    } else if (accessTokenExpires >= 946684800000 && accessTokenExpires <= 4102444800000) {
-      timestampFormat = 'milliseconds';
     } else {
+      // Too small to be a valid timestamp
       timestampFormat = 'invalid';
       issues.push(`Access token expiry timestamp appears invalid: ${accessTokenExpires}`);
     }
