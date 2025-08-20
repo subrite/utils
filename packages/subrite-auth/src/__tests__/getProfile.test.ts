@@ -156,8 +156,10 @@ describe('Profile Functions', () => {
           status: 401,
           statusText: 'Unauthorized',
           headers: {
-            get: jest.fn((header: string) => header === 'content-type' ? 'application/json' : null)
-          }
+            get: jest.fn((header: string) =>
+              header === 'content-type' ? 'application/json' : null,
+            ),
+          },
         } as any);
 
         await expect(getProfileData(validAccessToken)).rejects.toThrow(
@@ -171,8 +173,10 @@ describe('Profile Functions', () => {
           status: 500,
           statusText: 'Internal Server Error',
           headers: {
-            get: jest.fn((header: string) => header === 'content-type' ? 'application/json' : null)
-          }
+            get: jest.fn((header: string) =>
+              header === 'content-type' ? 'application/json' : null,
+            ),
+          },
         } as any);
 
         await expect(getProfileData(validAccessToken)).rejects.toThrow(
@@ -186,8 +190,10 @@ describe('Profile Functions', () => {
           status: 422,
           statusText: 'Unprocessable Entity',
           headers: {
-            get: jest.fn((header: string) => header === 'content-type' ? 'application/json' : null)
-          }
+            get: jest.fn((header: string) =>
+              header === 'content-type' ? 'application/json' : null,
+            ),
+          },
         } as any);
 
         await expect(getProfileData(validAccessToken)).rejects.toThrow(
@@ -201,8 +207,10 @@ describe('Profile Functions', () => {
           status: 404,
           statusText: 'Not Found',
           headers: {
-            get: jest.fn((header: string) => header === 'content-type' ? 'application/json' : null)
-          }
+            get: jest.fn((header: string) =>
+              header === 'content-type' ? 'application/json' : null,
+            ),
+          },
         } as any);
 
         await expect(getProfileData(validAccessToken)).rejects.toThrow();
@@ -337,7 +345,7 @@ describe('Profile Functions', () => {
         expect(result).toBeNull();
         expect(console.warn).toHaveBeenCalledWith(
           'Token is already expired, skipping profile fetch',
-          expect.any(Object)
+          expect.any(Object),
         );
       });
 

@@ -8,9 +8,13 @@ import { handleRefreshFlow } from './handleRefreshFlow';
 import { validateTokenFormat } from './tokenFormatValidation';
 import { safeParseUrl } from '../util/safeParseUrl';
 import { getProfileDataWithRetry } from './getProfile';
+import { TokenUtils, SubriteUser } from '../types';
 
+/**
+ * Configuration options for auth setup
+ */
 type Options = {
-  extraProviders?: [];
+  extraProviders?: any[];
 };
 
 export function getAuthConfig(options: Options = {}) {
@@ -38,13 +42,18 @@ export function getAuthConfig(options: Options = {}) {
       },
       jwt: async ({ token, user, account }) => {
         // Log callback activity without sensitive data
+        // Use type-safe token utilities
+        const tokenExp = TokenUtils.getTokenExpiration(token, user as SubriteUser);
+        const userId = TokenUtils.getUserId(token, user as SubriteUser);
+        const email = TokenUtils.getUserEmail(token, user as SubriteUser);
+
         logger.debug('jwt callback triggered', {
           hasToken: !!token,
           hasUser: !!user,
           hasAccount: !!account,
-          tokenExp: token?.exp,
-          userId: (token?.user as any)?.id || (user as any)?.id,
-          email: (token?.user as any)?.email,
+          tokenExp: tokenExp,
+          userId: userId,
+          email: email,
         });
 
         // Validate token format
@@ -53,16 +62,16 @@ export function getAuthConfig(options: Options = {}) {
         const now = Date.now();
 
         if (account && user) {
-          return handleInitialSignIn({ token, user: user as any });
+          return handleInitialSignIn({ token, user: user as SubriteUser });
         }
 
         // Handle legacy token format: token.data
-        if ((token as any).data) {
+        if (TokenUtils.hasLegacyData(token)) {
           return handleLegacyMigration(token);
         }
 
         // Refresh and persist token updates here so the JWT cookie is updated
-        if ((token as any)?.user) {
+        if (TokenUtils.hasUser(token)) {
           return handleRefreshFlow(token, now, config);
         }
         return token;
@@ -76,11 +85,11 @@ export function getAuthConfig(options: Options = {}) {
           hasToken: !!token,
           hasUser: !!token?.user,
           sessionUser: !!session?.user,
-          userId: (token?.user as any)?.id,
+          userId: token?.user?.id,
           tokenVersion: sessionVersion,
-          profileLastUpdated: (token?.user as any)?.profileLastUpdated,
-          accessTokenExpires: (token?.user as any)?.accessTokenExpires,
-          email: (token?.user as any)?.email,
+          profileLastUpdated: token?.user?.profileLastUpdated,
+          accessTokenExpires: token?.user?.accessTokenExpires,
+          email: token?.user?.email,
         });
         if (!token?.user) {
           return {} as Session;
@@ -110,7 +119,7 @@ export function getAuthConfig(options: Options = {}) {
         // Log final session info
         logger.debug('session created', {
           sessionVersion: finalSession.sessionVersion,
-          userId: (finalSession.user as any)?.id,
+          userId: finalSession.user?.id,
           hasUser: !!finalSession.user,
         });
 
@@ -129,7 +138,10 @@ export function getAuthConfig(options: Options = {}) {
           subriteUrlObj = safeParseUrl(config.subriteUrl);
         } catch (error) {
           // If URL parsing fails, return baseUrl for security
-          console.error('Error parsing redirect URL:', error instanceof Error ? error.message : String(error));
+          console.error(
+            'Error parsing redirect URL:',
+            error instanceof Error ? error.message : String(error),
+          );
           return baseUrl;
         }
 

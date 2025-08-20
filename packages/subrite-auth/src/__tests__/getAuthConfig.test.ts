@@ -232,7 +232,7 @@ describe('getAuthConfig', () => {
       expect(result.refreshFailCount).toBeUndefined();
       expect(console.warn).toHaveBeenCalledWith(
         expect.stringContaining('Refresh failed 3 times within 5min window'),
-        expect.any(Object)
+        expect.any(Object),
       );
     });
 

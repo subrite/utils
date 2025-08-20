@@ -43,7 +43,7 @@ export async function handleRefreshFlow(token: JWT, now: number, config: AuthCon
           ? { ...token, refreshCooldownUntil: refreshResult.refreshCooldownUntil }
           : token;
       }
-      
+
       if (refreshResult.error.code === 'NETWORK_ERROR') {
         logger.debug('Refresh failed due to network error, not counting as auth failure', {
           errorCode: refreshResult.error.code,
@@ -60,7 +60,7 @@ export async function handleRefreshFlow(token: JWT, now: number, config: AuthCon
       };
       const count = newToken.refreshFailCount ?? 0;
       const firstFailAt = newToken.refreshFailFirstAt ?? now;
-      
+
       logger.debug('Refresh failure state updated', {
         failCount: count,
         threshold: config.refreshFailThreshold,
@@ -70,13 +70,16 @@ export async function handleRefreshFlow(token: JWT, now: number, config: AuthCon
         errorCode: refreshResult.error?.code,
         errorMessage: refreshResult.error?.message,
       });
-      
+
       if (count >= config.refreshFailThreshold) {
-        logger.warn(`Refresh failed ${count} times within ${Math.floor(config.refreshFailWindowMs / 60000)}min window; clearing JWT to force sign-out`, {
-          firstFailAt: new Date(firstFailAt).toISOString(),
-          timeInWindow: Math.floor((now - firstFailAt) / 1000),
-          errorCode: refreshResult.error?.code,
-        });
+        logger.warn(
+          `Refresh failed ${count} times within ${Math.floor(config.refreshFailWindowMs / 60000)}min window; clearing JWT to force sign-out`,
+          {
+            firstFailAt: new Date(firstFailAt).toISOString(),
+            timeInWindow: Math.floor((now - firstFailAt) / 1000),
+            errorCode: refreshResult.error?.code,
+          },
+        );
         // Inline clearJwt to avoid import cycles
         const cleanToken = { ...newToken } as any;
         delete cleanToken.user;

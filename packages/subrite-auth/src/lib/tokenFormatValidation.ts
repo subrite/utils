@@ -17,7 +17,7 @@ export interface TokenFormatInfo {
  */
 export function detectTokenFormat(token: JWT): TokenFormatInfo {
   const issues: string[] = [];
-  
+
   // Check for empty token
   if (!token || typeof token !== 'object') {
     return {
@@ -45,7 +45,7 @@ export function detectTokenFormat(token: JWT): TokenFormatInfo {
   if (typeof accessTokenExpires === 'number') {
     const now = Date.now();
     const nowSeconds = Math.floor(now / 1000);
-    
+
     // Check if timestamp is in a reasonable range for seconds (after 2000, before 2100)
     // Unix timestamp for Jan 1, 2000: 946684800
     // Unix timestamp for Jan 1, 2100: 4102444800
@@ -61,7 +61,7 @@ export function detectTokenFormat(token: JWT): TokenFormatInfo {
 
   // Determine format
   let format: TokenFormat;
-  
+
   if (hasLegacyData && !hasUserData) {
     format = 'legacy';
     if (timestampFormat === 'milliseconds') {
@@ -100,7 +100,7 @@ export function detectTokenFormat(token: JWT): TokenFormatInfo {
  */
 export function validateTokenFormat(token: JWT, context: string): boolean {
   const info = detectTokenFormat(token);
-  
+
   if (info.issues.length > 0) {
     logger.warn(`Token format issues in ${context}:`, {
       format: info.format,
@@ -108,7 +108,7 @@ export function validateTokenFormat(token: JWT, context: string): boolean {
       timestampFormat: info.timestampFormat,
       issues: info.issues,
     });
-    
+
     // Only consider it invalid if format is 'invalid'
     return info.format !== 'invalid';
   }
@@ -135,7 +135,7 @@ export function needsLegacyMigration(token: JWT): boolean {
  */
 export function validateMigratedToken(token: JWT): boolean {
   const info = detectTokenFormat(token);
-  
+
   if (info.format !== 'new') {
     logger.error('Token migration failed: result is not in new format', {
       format: info.format,

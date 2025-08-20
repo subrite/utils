@@ -47,7 +47,7 @@ export async function getProfileData(accessToken: string) {
       'content-type': result.headers.get('content-type'),
       'www-authenticate': result.headers.get('www-authenticate'),
     };
-    
+
     // Don't log potentially sensitive response data
     logger.error('Error fetching member data:', {
       status: result.status,
@@ -62,7 +62,10 @@ export async function getProfileData(accessToken: string) {
         const errorText = await result.text();
         logger.error('401 Error details:', {
           responseBody: errorText.length > 200 ? errorText.substring(0, 200) + '...' : errorText,
-          tokenHash: createHash('sha256').update(accessToken.slice(0, 10)).digest('hex').slice(0, 8),
+          tokenHash: createHash('sha256')
+            .update(accessToken.slice(0, 10))
+            .digest('hex')
+            .slice(0, 8),
         });
       } catch (e) {
         logger.warn('Could not read 401 error response body');

@@ -9,21 +9,39 @@ jest.mock('../lib/getRefreshToken', () => ({
 }));
 jest.mock('../lib/tokenFormatValidation', () => ({
   validateMigratedToken: jest.fn(),
+  detectTokenFormat: jest.fn(() => ({
+    format: 'legacy',
+    hasLegacyData: true,
+    hasUserData: false,
+    timestampFormat: 'milliseconds',
+    issues: [],
+  })),
 }));
 
 import { getProfileDataWithRetry } from '../lib/getProfile';
 import { getRefreshToken } from '../lib/getRefreshToken';
-import { validateMigratedToken } from '../lib/tokenFormatValidation';
+import { validateMigratedToken, detectTokenFormat } from '../lib/tokenFormatValidation';
 
 const mockGetProfile = getProfileDataWithRetry as jest.MockedFunction<
   typeof getProfileDataWithRetry
 >;
 const mockGetRefresh = getRefreshToken as jest.MockedFunction<typeof getRefreshToken>;
-const mockValidateMigratedToken = validateMigratedToken as jest.MockedFunction<typeof validateMigratedToken>;
+const mockValidateMigratedToken = validateMigratedToken as jest.MockedFunction<
+  typeof validateMigratedToken
+>;
+const mockDetectTokenFormat = detectTokenFormat as jest.MockedFunction<typeof detectTokenFormat>;
 
 describe('handleLegacyMigration', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // Default mock implementation for detectTokenFormat
+    mockDetectTokenFormat.mockReturnValue({
+      format: 'legacy',
+      hasLegacyData: true,
+      hasUserData: false,
+      timestampFormat: 'milliseconds',
+      issues: [],
+    });
   });
 
   it('returns token as-is when no legacy data', async () => {

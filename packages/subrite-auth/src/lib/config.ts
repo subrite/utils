@@ -148,7 +148,9 @@ function loadConfig(): AuthConfig {
       // LEVERAGING: 1-year Subrite refresh tokens allow longer session windows
       // JWT allows multiple 4h access token refreshes, session lasts a full work week
       sessionUpdateAge: parseNumberEnv('AUTH_SESSION_UPDATE_AGE', 2 * 60 * 60, { min: 15 * 60 }), // 2 hours, min 15 minutes
-      sessionMaxAge: parseNumberEnv('AUTH_SESSION_MAX_AGE', 7 * 24 * 60 * 60, { min: 24 * 60 * 60 }), // 7 days, min 24 hours
+      sessionMaxAge: parseNumberEnv('AUTH_SESSION_MAX_AGE', 7 * 24 * 60 * 60, {
+        min: 24 * 60 * 60,
+      }), // 7 days, min 24 hours
       jwtMaxAge: parseNumberEnv('AUTH_JWT_MAX_AGE', 8 * 24 * 60 * 60, { min: 24 * 60 * 60 }), // 8 days (longer than 7-day session), min 24 hours
       refreshFailThreshold: parseNumberEnv('AUTH_REFRESH_FAIL_THRESHOLD', 2, { min: 1, max: 10 }),
       refreshFailWindowMs: parseNumberEnv('AUTH_REFRESH_FAIL_WINDOW_MS', 5 * 60 * 1000, {

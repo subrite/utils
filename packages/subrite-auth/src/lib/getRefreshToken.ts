@@ -8,7 +8,7 @@ import {
   canAttemptRefresh,
 } from './tokenUtils';
 import { AuthErrorHandler } from './errorHandler';
-import { AuthError } from '../types';
+import { AuthError, SubriteJWT } from '../types';
 import { logger } from './logger';
 
 // Types
@@ -18,17 +18,15 @@ type TokenRefreshResult = {
   accessTokenExpires: number;
 };
 
-type SubriteJWTUser = {
-  accessToken: string;
-  refreshToken: string;
-  accessTokenExpires: number;
-};
+interface SubriteJWTUser extends SubriteJWT {
+  id?: string;
+}
 
 export type RefreshTokenResult = {
   user?: SubriteJWTUser;
   refreshCooldownUntil?: number;
   needsRefresh: boolean;
-  error?: import('../types').AuthError;
+  error?: AuthError;
 };
 
 // Coalesce concurrent refresh attempts per refresh token to avoid duplicate calls
@@ -48,7 +46,7 @@ export function setShouldCoalesce(value: boolean): void {
 
 function getRefreshKey(user: SubriteJWTUser): string {
   // Include user identifier to prevent cross-user token coalescing
-  const userIdentifier = (user as any).id || 'anonymous';
+  const userIdentifier = user.id || 'anonymous';
   const tokenIdentifier = user.refreshToken || user.accessToken;
   return `${userIdentifier}:${tokenIdentifier}`;
 }
