@@ -74,8 +74,10 @@ export function detectTokenFormat(token: JWT): TokenFormatInfo {
 
   if (hasLegacyData && !hasUserData) {
     format = 'legacy';
+    // Legacy tokens can have either format due to migration issues
+    // Just log it as informational, not an error
     if (timestampFormat === 'milliseconds') {
-      issues.push('Legacy token has timestamp in milliseconds (expected seconds)');
+      issues.push('Legacy token has timestamp in milliseconds (expected seconds) - will handle appropriately');
     }
   } else if (!hasLegacyData && hasUserData) {
     if (tokenVersion === 1) {
