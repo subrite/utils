@@ -19,7 +19,7 @@ export default async function isGoogleBot(headers: Headers) {
   }
 
   const response = await fetch(
-    'https://developers.google.com/static/search/apis/ipranges/googlebot.json',
+    'https://developers.google.com/static/crawling/ipranges/common-crawlers.json',
     {
       next: {
         tags: ['googlebot', 'system'],
