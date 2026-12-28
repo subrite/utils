@@ -138,6 +138,24 @@ describe('handleRefreshFlow', () => {
     expect((result as any).user).toBe(token.user);
   });
 
+  it('keeps the session through repeated NETWORK_ERROR results', async () => {
+    const now = Date.now();
+    let token: any = { user: createMockSubriteUser({ accessToken: 'old' }) };
+    mockGetRefresh.mockResolvedValue({
+      needsRefresh: false,
+      error: { code: 'NETWORK_ERROR', message: 'not yet' },
+      refreshCooldownUntil: now + 30_000,
+    } as any);
+
+    for (let i = 0; i < 5; i++) {
+      token = await handleRefreshFlow(token, now + i, cfg());
+    }
+
+    expect(token.user.accessToken).toBe('old');
+    expect(token.refreshFailCount).toBeUndefined();
+    expect(token.refreshCooldownUntil).toBe(now + 30_000);
+  });
+
   it('returns token with cooldown when no error but cooldown provided', async () => {
     const token: any = { user: createMockSubriteUser() };
     const cooldown = Date.now() + 3000;
