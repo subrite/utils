@@ -16,6 +16,7 @@ type TokenRefreshResult = {
   accessToken: string;
   refreshToken?: string;
   accessTokenExpires: number;
+  error?: string | null;
 };
 
 interface SubriteJWTUser extends SubriteJWT {
@@ -171,6 +172,16 @@ export async function getRefreshToken(token: JWT): Promise<RefreshTokenResult> {
 
     if (!refreshedToken?.accessToken || !refreshedToken?.accessTokenExpires) {
       throw new Error('Failed to refresh token: Invalid response from server');
+    }
+
+    // From 0.3.0 the provider returns the token unchanged, without an error, when Subrite could not
+    // be reached. The refresh token may still be good, so this must not count towards sign-out.
+    if (refreshedToken.accessToken === user.accessToken && !refreshedToken.error) {
+      return {
+        needsRefresh: false,
+        refreshCooldownUntil: Date.now() + getConfig().refreshFailureCooldownMs,
+        error: new AuthError('NETWORK_ERROR', 'Token not refreshed yet, will try again'),
+      };
     }
 
     // Validate the new token expiry is reasonable (not in the past, not too far in future)

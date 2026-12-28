@@ -173,6 +173,40 @@ describe('getRefreshToken', () => {
   });
 
   describe('token validation', () => {
+    it('should not count an unchanged token without an error as a rejected refresh', async () => {
+      const user = {
+        accessToken: 'same-access',
+        refreshToken: 'valid-refresh',
+        accessTokenExpires: oneHourAgo,
+      };
+      mockRefreshAccessToken.mockResolvedValue({ ...user });
+
+      const result = await getRefreshToken({ user } as any);
+
+      expect(result.needsRefresh).toBe(false);
+      expect(result.user).toBeUndefined();
+      expect(result.error?.code).toBe('NETWORK_ERROR');
+      expect(result.refreshCooldownUntil).toBe(mockNow + 30000);
+    });
+
+    it('should count a refresh token that Subrite rejected', async () => {
+      const user = {
+        accessToken: 'same-access',
+        refreshToken: 'valid-refresh',
+        accessTokenExpires: oneHourAgo,
+      };
+      mockRefreshAccessToken.mockResolvedValue({
+        ...user,
+        refreshToken: '',
+        error: 'RefreshAccessTokenError',
+      } as any);
+
+      const result = await getRefreshToken({ user } as any);
+
+      expect(result.needsRefresh).toBe(false);
+      expect(result.error?.code).toBe('INVALID_TOKEN');
+    });
+
     it('should validate token structure before refresh', async () => {
       const token: JWT = {
         user: {
